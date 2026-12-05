@@ -424,8 +424,36 @@ fun OpenCodeSettingsScreen(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { editing = OpenCodeCustomProvider() }, shape = RoundedCornerShape(12.dp)) {
-                Icon(Icons.Outlined.Add, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(L.opencode.settings.addManually)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { editing = OpenCodeCustomProvider() }, shape = RoundedCornerShape(12.dp)) {
+                    Icon(Icons.Outlined.Add, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text(L.opencode.settings.addManually)
+                }
+                OutlinedButton(
+                    onClick = {
+                        editing = OpenCodeCustomProvider(
+                            name = "Kilo Gateway (free)",
+                            kind = "openai",
+                            base_url = "https://ai-gateway.kilo.ai/api/v1",
+                            models = listOf(OpenCodeCustomModel(id = "kilo-auto/free", name = "Kilo Auto Free"))
+                        )
+                    },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("+ Kilo Gateway (free)")
+                }
+                OutlinedButton(
+                    onClick = {
+                        editing = OpenCodeCustomProvider(
+                            name = "Pollinations (free)",
+                            kind = "openai",
+                            base_url = "https://text.pollinations.ai/openai",
+                            models = listOf(OpenCodeCustomModel(id = "openai-fast", name = "Pollinations Fast"))
+                        )
+                    },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("+ Pollinations (free)")
+                }
             }
         }
         if (page == OpenCodeSettingsPage.MCP) OpenCodeMcpPage(backend, onOpenRea, onOpenReaGroups)

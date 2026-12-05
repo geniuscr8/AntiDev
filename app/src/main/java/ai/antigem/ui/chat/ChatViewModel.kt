@@ -8,9 +8,12 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import ai.antigem.data.ai.UsageStore
+import ai.antigem.data.model.Message
 import ai.antigem.data.preferences.AuthPreferences
 import ai.antigem.data.remote.AgyHubClient
 import ai.antigem.data.remote.PromptExpansion
+import ai.antigem.data.security.SecretGuard
 import ai.antigem.domain.model.AgentKind
 import ai.antigem.domain.model.AiModel
 import ai.antigem.domain.model.ChatMessage
@@ -47,6 +50,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val authPreferences = AuthPreferences(application)
     private val authPrefs get() = authPreferences
     private val store = ai.antigem.data.agent.ChatSessionStore()
+    private val usageStore = UsageStore(application)
+    private val secretGuard = SecretGuard()
     val agyBackend: ai.antigem.data.agent.agy.AgyChatBackend = ai.antigem.data.agent.agy.AgyChatBackend(
         application = application,
         backendScope = viewModelScope,
@@ -691,6 +696,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
      * hidden list of their paths at the end (the agent opens them in place). Sends once copies still running are done.
      */
     fun sendMessage(content: String) {
+        if (usageStore.isCapReached()) {
+            notifySendBlocked(L.chat.viewModel.dailyRequestCapReached)
+            return
+        }
+        if (secretGuard.hasSecrets(Message(role = "user", text = content))) {
+            notifySendBlocked(L.chat.viewModel.messageLooksLikeItContainsASecret)
+            return
+        }
         val pending = uploadJobs.values.toList()
         if (pending.isEmpty() && !_isUploadingAttachment.value) {
             sendNow(content)
@@ -701,6 +714,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             _isUploadingAttachment.first { !it }
             sendNow(content)
         }
+    }
+
+    private fun notifySendBlocked(message: String) {
+        ai.antigem.ui.components.AppToastHelper.showToast(
+            message,
+            ai.antigem.ui.components.ChatToastType.ERROR
+        )
     }
 
     private fun sendNow(content: String) {

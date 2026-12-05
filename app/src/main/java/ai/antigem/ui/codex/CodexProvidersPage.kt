@@ -106,6 +106,8 @@ private val EFFORTS = listOf("none", "minimal", "low", "medium", "high", "xhigh"
 private class Preset(val label: String, val note: String, val provider: CodexProvider)
 
 private val PRESETS get() = listOf(
+    Preset("Kilo Gateway (free)", "Free anonymous routing to :free models (200 req/hr per IP, no key required).", CodexProvider(name = "Kilo Gateway (free)", base_url = "https://ai-gateway.kilo.ai/api/v1")),
+    Preset("Pollinations (free)", "Free public OpenAI-compatible endpoint (no key or signup required).", CodexProvider(name = "Pollinations (free)", base_url = "https://text.pollinations.ai/openai")),
     Preset("Sail", L.codex.providers.presetSail, CodexProvider(name = "Sail", base_url = "https://api.sailresearch.com/v1")),
     Preset("OpenRouter", L.codex.providers.presetOpenrouter, CodexProvider(name = "OpenRouter", base_url = "https://openrouter.ai/api/v1")),
     Preset("Ollama", L.codex.providers.presetOllama, CodexProvider(name = "Ollama", base_url = "http://127.0.0.1:11434/v1")),
