@@ -1,0 +1,6 @@
+{
+  "manifest_version": 3,
+  "name": "AntiGem Starter Skills",
+  "version": "1.0.0",
+  "description": "Built-in engineering skills for AntiGem UI design, web app scaffolding, and Android debugging."
+}

@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "Quick Tools",
+  "version": "1.0.0",
+  "description": "Offline developer utilities: JSON formatter/validator, JWT payload decoder, and Unix timestamp converter.",
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "mcp_tools": [
+    {
+      "name": "tool_format_json",
+      "description": "Validate and pretty-print (or minify) a JSON string.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "input": { "type": "string", "description": "Raw JSON text" },
+          "minify": { "type": "boolean", "description": "Minify instead of pretty-printing (default false)" }
+        },
+        "required": ["input"]
+      }
+    },
+    {
+      "name": "tool_decode_jwt",
+      "description": "Decode a JWT header and payload without verifying the signature (offline inspection only).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "token": { "type": "string", "description": "JWT string (header.payload.signature)" }
+        },
+        "required": ["token"]
+      }
+    },
+    {
+      "name": "tool_timestamp",
+      "description": "Convert between Unix epoch seconds/milliseconds and ISO-8601 UTC timestamps, or get the current time.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "value": { "type": "string", "description": "Unix epoch (s or ms) or ISO-8601 date string. Omit for current time." }
+        }
+      }
+    }
+  ]
+}
