@@ -1095,6 +1095,8 @@
     "chat.viewModel.actionIsNotAvailableInClaude": "{action} is not available in Claude chats yet",
     "chat.viewModel.actionIsNotAvailableInOpencode": "{action} is not available in OpenCode chats yet",
     "chat.viewModel.actionIsNotAvailableInCodex": "{action} is not available in Codex chats yet",
+    "chat.viewModel.dailyRequestCapReached": "Daily request cap reached. Raise the daily cap or try again tomorrow.",
+    "chat.viewModel.messageLooksLikeItContainsASecret": "This message looks like it contains a password, API key, or token. Remove the secret before sending.",
     "chat.viewModel.valueHValue2M": "{value}h {value2}m",
     "chat.viewModel.shownAndValueMore": "{shown} and {value} more",
     "chat.viewModel.antigravityIsWorkingInNames": "Antigravity is working in {names}",
