@@ -75,7 +75,7 @@ object MemoryMcp {
             listOf("file", "text"), fileProp, textProp, idProp, scopeProp, projectProp, modeProp, descriptionProp))
         put(tool("memory_delete", "Delete a memory for good.", listOf("id"), idProp))
         put(tool("memory_sync", "Send a chat to the bridge: it applies the new memory blocks (a ```antigem-memory in the replies) and rewrites the chat's history file.",
-            listOf("chat_id", "turns"), chatIdProp, turnArrayProp(), projectProp, agentProp, titleProp, historyFlagProp))
+            listOf("chat_id", "turns"), chatIdProp, "turns" to turnArrayProp(), projectProp, agentProp, titleProp, historyFlagProp))
         put(tool("memory_applied", "Show one ```antigem-memory block: what happened to it (saved/updated/deleted/error).", listOf("key"), keyProp))
         put(tool("memory_undo", "Revert one ```antigem-memory block: undo its last action.", listOf("key"), keyProp))
         put(tool("memory_history_list", "List the saved chats (newest first), with title, agent, project and path."))
