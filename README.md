@@ -8,6 +8,8 @@
 
 **An AI coding workspace for Android: Antigravity, Claude Code, OpenCode, Codex and DeepSeek Harness agents, a real Linux terminal, a code editor and a browser the agent can control, all in one app.**
 
+> **AntiDev fork note:** this repository is the AntiDev fork of AntiGem, maintained at [geniuscr8/AntiDev](https://github.com/geniuscr8/AntiDev). Original AntiGem © Santosh Kurmi ([antigem/antigem](https://github.com/antigem/antigem)), GPLv3 — see [`NOTICE`](NOTICE) and [`ANTIDEV.md`](ANTIDEV.md) for fork additions and how to follow upstream updates.
+
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![Go](https://img.shields.io/badge/Bridge-Go-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev)
 [![License](https://img.shields.io/badge/License-GPLv3-blue?style=flat-square)](LICENSE)

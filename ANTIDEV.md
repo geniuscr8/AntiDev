@@ -1,0 +1,76 @@
+# AntiDev
+
+AntiDev is a modified fork of **AntiGem** — an AI coding workspace for
+Android with Antigravity, Claude Code, OpenCode and Codex agents, a real
+Linux terminal, a code editor and an agent-controlled browser.
+
+- **Original author:** Santosh Kurmi
+- **Upstream (real) repository:** <https://github.com/antigem/antigem>
+  (default branch: `standalone`)
+- **This fork:** <https://github.com/geniuscr8/AntiDev>
+- **License:** GPLv3 or later — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+  All upstream credit and history are preserved.
+
+## AntiDev additions
+
+On top of upstream AntiGem, AntiDev adds:
+
+- Safety guards: configurable SecretGuard (OFF/WARN/BLOCK + redaction) and
+  CommandPolicy (ALLOW / NEEDS_CONFIRMATION / HARD_BLOCK), with a
+  Data Protection settings page.
+- Usage metering with an optional daily request cap, plus OpenAI- and
+  Anthropic-compatible free provider presets (Kilo Gateway, Pollinations).
+- Browser console-error badge with **Fix-with-AI** (sends the page URL and
+  recent console errors to the chat).
+- Editor accessory row (quick-insert symbols, Tab, Esc) in the IDE.
+- Telegram remote control (`/prompt`, `/approve`, `/deny`, `/status`) and a
+  `telegram_send_message` MCP tool.
+- Memory MCP tools for the existing agent-memory/history system.
+- An in-app **Doc** page (Settings → Doc) with Overview, How to use,
+  Features, Functions, Debugging and Updates & credits tabs.
+- A debug-only `APK Verify` GitHub Actions workflow for compile + unit-test
+  verification.
+
+## Following upstream while keeping AntiDev changes
+
+Remotes used by this fork:
+
+| remote     | URL                                        | purpose                          |
+|------------|--------------------------------------------|----------------------------------|
+| `origin`   | `https://github.com/geniuscr8/AntiDev`     | this fork (push target)          |
+| `upstream` | `https://github.com/antigem/antigem`       | the real repo (read/fetch only)  |
+
+One-time setup:
+
+```bash
+git remote add upstream https://github.com/antigem/antigem.git
+git fetch upstream
+```
+
+Regular update (keeps every AntiDev commit, replays them on new upstream):
+
+```bash
+git fetch upstream
+git checkout main            # AntiDev's branch: upstream + AntiDev commits
+git rebase upstream/standalone
+# resolve any conflicts intentionally, favouring upstream behaviour
+# unless an AntiDev feature depends on the older code
+./gradlew :app:testDebugUnitTest   # or dispatch the APK Verify workflow
+git push --force-with-lease        # rewrites only this fork's history
+```
+
+Rules that keep this safe:
+
+- Never commit AntiDev work directly on a pristine copy of upstream; keep
+  fork changes as small, single-purpose commits on top of
+  `upstream/standalone` so rebases/cherry-picks stay tiny.
+- `git fetch upstream` never touches your working tree — only rebase or
+  cherry-pick when you are ready, and update frequently (weekly beats one
+  huge rebase).
+- `--force-with-lease` is only for your own fork branches, never upstream.
+
+## Credits
+
+Original AntiGem © 2026 Santosh Kurmi, GPLv3 — see `README.md` and
+`LICENSE`. AntiDev is a derivative work distributed under the same GPLv3
+terms; see `NOTICE`.
