@@ -209,6 +209,7 @@ class OpenCodeTranscriptTest {
             "metadata":{"answers":[["Grid"],["Search","Filters"]]}}"""))
         val done = t.toChatMessages("ses_t").last().toolCalls.single()
         assertEquals("SUCCESS", done.status)
+        // answers are written as OpenCode writes them: quoted "question"="answer" pairs (OpenCodeTranscript q())
         assertEquals("\"Which layout should the page use?\"=\"Grid\", \"Which extras?\"=\"Search, Filters\"", done.output)
         assertEquals(2, done.questionnaire!!.questions.size)
     }

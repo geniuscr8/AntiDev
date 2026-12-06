@@ -1,0 +1,21 @@
+{"method":"thread/tokenUsage/updated","params":{"threadId":"thread_ms","turnId":"turn_old","tokenUsage":{"total":{"totalTokens":500,"inputTokens":300,"cachedInputTokens":50,"cacheWriteInputTokens":0,"outputTokens":150,"reasoningOutputTokens":10},"last":{"totalTokens":500,"inputTokens":300,"cachedInputTokens":50,"cacheWriteInputTokens":0,"outputTokens":150,"reasoningOutputTokens":10}}}}
+{"method":"thread/settings/updated","params":{"threadId":"thread_ms","threadSettings":{"model":"gpt-6-luna"}}}
+{"method":"turn/started","params":{"threadId":"thread_ms","turn":{"id":"turn_1","status":"inProgress"}}}
+{"method":"item/started","params":{"threadId":"thread_ms","turnId":"turn_1","item":{"id":"u1","type":"userMessage","content":[{"type":"text","text":"How many sheep?"}]}}}
+{"method":"item/reasoning/summaryPartAdded","params":{"threadId":"thread_ms","turnId":"turn_1","itemId":"r1","summaryIndex":0}}
+{"method":"item/reasoning/summaryTextDelta","params":{"threadId":"thread_ms","turnId":"turn_1","itemId":"r1","summaryIndex":0,"delta":"Calculating flock size"}}
+{"method":"item/completed","params":{"threadId":"thread_ms","turnId":"turn_1","item":{"id":"r1","type":"reasoning","summary":["Calculating flock size"]}}}
+{"method":"item/agentMessage/delta","params":{"threadId":"thread_ms","turnId":"turn_1","itemId":"m1","delta":"There are 18 sheep."}}
+{"method":"item/completed","params":{"threadId":"thread_ms","turnId":"turn_1","item":{"id":"m1","type":"agentMessage","text":"There are 18 sheep."}}}
+{"method":"thread/tokenUsage/updated","params":{"threadId":"thread_ms","turnId":"turn_1","tokenUsage":{"total":{"totalTokens":1200,"inputTokens":700,"cachedInputTokens":100,"cacheWriteInputTokens":0,"outputTokens":400,"reasoningOutputTokens":50},"last":{"totalTokens":700,"inputTokens":400,"cachedInputTokens":50,"cacheWriteInputTokens":0,"outputTokens":250,"reasoningOutputTokens":40}}}}
+{"method":"turn/completed","params":{"threadId":"thread_ms","turn":{"id":"turn_1","status":"completed","durationMs":4200}}}
+{"method":"thread/settings/updated","params":{"threadId":"thread_ms","threadSettings":{"model":"gpt-5.6-terra"}}}
+{"method":"turn/started","params":{"threadId":"thread_ms","turn":{"id":"turn_2","status":"inProgress"}}}
+{"method":"item/started","params":{"threadId":"thread_ms","turnId":"turn_2","item":{"id":"u2","type":"userMessage","content":[{"type":"text","text":"And now?"}]}}}
+{"method":"item/reasoning/summaryPartAdded","params":{"threadId":"thread_ms","turnId":"turn_2","itemId":"r2","summaryIndex":0}}
+{"method":"item/reasoning/summaryTextDelta","params":{"threadId":"thread_ms","turnId":"turn_2","itemId":"r2","summaryIndex":0,"delta":"Calculating final quantities"}}
+{"method":"item/completed","params":{"threadId":"thread_ms","turnId":"turn_2","item":{"id":"r2","type":"reasoning","summary":["Calculating final quantities"]}}}
+{"method":"item/agentMessage/delta","params":{"threadId":"thread_ms","turnId":"turn_2","itemId":"m2","delta":"Still 18."}}
+{"method":"item/completed","params":{"threadId":"thread_ms","turnId":"turn_2","item":{"id":"m2","type":"agentMessage","text":"Still 18."}}}
+{"method":"thread/tokenUsage/updated","params":{"threadId":"thread_ms","turnId":"turn_2","tokenUsage":{"total":{"totalTokens":2000,"inputTokens":1100,"cachedInputTokens":150,"cacheWriteInputTokens":0,"outputTokens":750,"reasoningOutputTokens":80},"last":{"totalTokens":800,"inputTokens":400,"cachedInputTokens":50,"cacheWriteInputTokens":0,"outputTokens":350,"reasoningOutputTokens":30}}}}
+{"method":"turn/completed","params":{"threadId":"thread_ms","turn":{"id":"turn_2","status":"completed","durationMs":3900}}}

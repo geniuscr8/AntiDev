@@ -1,0 +1,7 @@
+{"method":"thread/settings/updated","params":{"threadId":"thread_rev","threadSettings":{"model":"gpt-6-luna"}}}
+{"method":"turn/started","params":{"threadId":"thread_rev","turn":{"id":"review_outer","status":"inProgress"}}}
+{"method":"item/started","params":{"threadId":"thread_rev","turnId":"review_outer","item":{"id":"u1","type":"userMessage","content":[{"type":"text","text":"Review 2+2"}]}}}
+{"method":"turn/started","params":{"threadId":"thread_rev","turn":{"id":"review_inner","status":"inProgress","rootTurnId":"review_outer"}}}
+{"method":"item/agentMessage/delta","params":{"threadId":"thread_rev","turnId":"review_inner","itemId":"rm1","delta":"Yes, 2 + 2 = 4."}}
+{"method":"item/completed","params":{"threadId":"thread_rev","turnId":"review_inner","item":{"id":"rm1","type":"agentMessage","text":"Yes, 2 + 2 = 4."}}}
+{"method":"turn/completed","params":{"threadId":"thread_rev","turn":{"id":"review_outer","status":"completed","durationMs":1500}}}

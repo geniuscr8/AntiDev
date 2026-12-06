@@ -1,0 +1,6 @@
+{"turns":{
+  "turn_1":{"model":"gpt-6-luna","duration_ms":3000,"usage":{"input_tokens":600,"cached_input_tokens":100,"output_tokens":200,"cache_write_input_tokens":0,"total_tokens":800}},
+  "turn_2":{"model":"gpt-5.6-luna","duration_ms":2800,"usage":{"input_tokens":500,"cached_input_tokens":50,"output_tokens":150,"cache_write_input_tokens":0,"total_tokens":650}},
+  "turn_3":{"model":"gpt-6-luna","duration_ms":3100,"usage":{"input_tokens":550,"cached_input_tokens":60,"output_tokens":180,"cache_write_input_tokens":0,"total_tokens":730}},
+  "turn_4":{"model":"gpt-5.6-terra","duration_ms":2900,"usage":{"input_tokens":520,"cached_input_tokens":40,"output_tokens":170,"cache_write_input_tokens":0,"total_tokens":690}}
+}}
