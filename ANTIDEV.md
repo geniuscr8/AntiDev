@@ -69,6 +69,24 @@ Rules that keep this safe:
   huge rebase).
 - `--force-with-lease` is only for your own fork branches, never upstream.
 
+### Automated update script
+
+[`scripts/update-from-upstream.sh`](scripts/update-from-upstream.sh) does the
+whole flow above in one command:
+
+```bash
+scripts/update-from-upstream.sh --dry-run   # report only, change nothing
+scripts/update-from-upstream.sh             # fetch + backup branch + rebase
+scripts/update-from-upstream.sh --push --ci # rebase, push, and wait for APK Verify
+```
+
+It fetches the upstream **stable** line (`antigem/antigem:standalone`, never
+beta branches), exits cleanly when upstream has not moved, saves an
+`antidev-backup-*` branch before rebasing, auto-resolves a README-only
+conflict in favour of upstream, and stops with instructions on any other
+conflict. `--tests` additionally runs the unit tests when an Android SDK is
+present locally; otherwise use `--ci` (GitHub Actions) to verify.
+
 ## Credits
 
 Original AntiGem © 2026 Santosh Kurmi, GPLv3 — see `README.md` and
