@@ -1526,7 +1526,16 @@ fun IdeScreen(
                     } else {
                         // the editor follows the app theme's IDE colors (re-applied when the theme changes)
                         val editorThemeColors = ai.antigem.ui.ide.EditorThemeColors.fromAppTheme()
-                        key(activeTab.path) {
+                        Column(modifier = Modifier.fillMaxSize().weight(1f)) {
+                            EditorAccessoryRow(
+                                onInsert = { text -> currentEditorView?.insertAtCursor(text) },
+                                onHideKeyboard = {
+                                    val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+                                    imm?.hideSoftInputFromWindow(currentEditorView?.editor?.windowToken, 0)
+                                    currentEditorView?.editor?.clearFocus()
+                                }
+                            )
+                            key(activeTab.path) {
                             AndroidView<CodeEditorView>(
                                 factory = { ctx ->
                                     CodeEditorView(ctx).apply {
@@ -1593,6 +1602,7 @@ fun IdeScreen(
                                     .fillMaxSize()
                                     .weight(1f)
                             )
+                            }
                         }
                     }
                 } else {
@@ -2251,5 +2261,50 @@ private suspend fun checkActiveTabOnDisk(): String? {
     return if (IdeDaemonManager.updateTabFromDisk(path, read.result.content) == TabDiskUpdateResult.AUTO_UPDATED) {
         L.ide.screen.nameReloadedFromDisk(tab.name)
     } else null
+}
+
+/** Quick-insert symbol row above the editor: symbols insert at the cursor, Tab indents, Esc hides the keyboard. */
+@Composable
+private fun EditorAccessoryRow(onInsert: (String) -> Unit, onHideKeyboard: () -> Unit) {
+    val symbols = listOf("{", "}", "(", ")", "[", "]", ";", ":", "<", ">", "/", "\"", "'")
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        symbols.forEach { symbol ->
+            Box(
+                modifier = Modifier
+                    .size(width = 40.dp, height = 36.dp)
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
+                    .clickable { onInsert(symbol) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(symbol, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+        Box(
+            modifier = Modifier
+                .size(width = 52.dp, height = 36.dp)
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
+                .clickable { onInsert("    ") },
+            contentAlignment = Alignment.Center
+        ) {
+            Text("Tab", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+        }
+        Box(
+            modifier = Modifier
+                .size(width = 52.dp, height = 36.dp)
+                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp))
+                .clickable { onHideKeyboard() },
+            contentAlignment = Alignment.Center
+        ) {
+            Text("Esc", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
 }
 

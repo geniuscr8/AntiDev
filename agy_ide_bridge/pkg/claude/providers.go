@@ -55,6 +55,8 @@ type Provider struct {
 	SmallModel string `json:"small_model,omitempty"`
 	// AuthMode is "bearer" (default) or "x-api-key".
 	AuthMode string `json:"auth_mode,omitempty"`
+	// NeedsKey is false when the endpoint works anonymously, so an empty key is allowed.
+	NeedsKey bool `json:"needs_key,omitempty"`
 	// Headers are extra request headers (ANTHROPIC_CUSTOM_HEADERS); ExtraEnv is extra environment of the chat's process.
 	Headers  map[string]string `json:"headers,omitempty"`
 	ExtraEnv map[string]string `json:"extra_env,omitempty"`
@@ -396,7 +398,7 @@ func (m *Manager) handleProviders(w http.ResponseWriter, r *http.Request, rest s
 			writeJSON(w, http.StatusOK, map[string]interface{}{"success": true, "result": ProviderTestResult{Error: "enter an http(s) base URL first"}})
 			return
 		}
-		if p.APIKey == "" {
+		if p.APIKey == "" && !p.NeedsKey {
 			writeJSON(w, http.StatusOK, map[string]interface{}{"success": true, "result": ProviderTestResult{Error: "enter the API key first"}})
 			return
 		}
@@ -424,7 +426,7 @@ func (m *Manager) handleProviders(w http.ResponseWriter, r *http.Request, rest s
 			writeJSON(w, http.StatusOK, map[string]interface{}{"success": false, "error": err.Error()})
 			return
 		}
-		if p.APIKey == "" {
+		if p.APIKey == "" && !p.NeedsKey {
 			writeJSON(w, http.StatusOK, map[string]interface{}{"success": false, "error": "enter the API key first"})
 			return
 		}
@@ -544,7 +546,7 @@ func (m *Manager) saveProvider(w http.ResponseWriter, id string, p Provider) {
 		}
 		f.Providers[idx] = p
 	} else {
-		if p.APIKey == "" {
+		if p.APIKey == "" && !p.NeedsKey {
 			writeJSON(w, http.StatusBadRequest, map[string]interface{}{"success": false, "error": "an API key is required"})
 			return
 		}
@@ -653,10 +655,12 @@ func testProvider(ctx context.Context, p Provider, model string) ProviderTestRes
 	}
 	req.Header.Set("content-type", "application/json")
 	req.Header.Set("anthropic-version", "2023-06-01")
-	if p.AuthMode == authXAPIKey {
-		req.Header.Set("x-api-key", p.APIKey)
-	} else {
-		req.Header.Set("Authorization", "Bearer "+p.APIKey)
+	if p.APIKey != "" {
+		if p.AuthMode == authXAPIKey {
+			req.Header.Set("x-api-key", p.APIKey)
+		} else {
+			req.Header.Set("Authorization", "Bearer "+p.APIKey)
+		}
 	}
 	for k, v := range p.Headers {
 		req.Header.Set(k, v)
