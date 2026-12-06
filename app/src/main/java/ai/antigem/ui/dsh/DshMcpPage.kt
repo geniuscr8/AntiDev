@@ -25,6 +25,8 @@ import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Memory
+import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material.icons.outlined.NetworkCheck
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Pets
@@ -277,6 +279,8 @@ fun DshMcpPage(backend: ai.antigem.data.agent.dsh.DshChatBackend, onOpenRea: () 
         DshMcpPreset(L.codex.mcp.android, L.codex.mcp.tapTypeReadThisPhone, Icons.Outlined.PhoneAndroid, AppColors.accentTeal, local(bridge.ANDROID_AUTOMATION_MCP_NAME, "/android")),
         DshMcpPreset(L.netcap.preset.title, L.netcap.preset.subtitle, Icons.Outlined.NetworkCheck, AppColors.accentIndigo, local(bridge.NETWORK_MCP_NAME, "/network")).takeIf { netcapOn },
         DshMcpPreset(L.common.notesToDos, L.codex.mcp.readEditYourNotes, Icons.Outlined.EditNote, AppColors.warning, local(bridge.NOTES_MCP_NAME, "/notes")),
+        DshMcpPreset(L.common.memory, L.codex.mcp.agentMemory, Icons.Outlined.Memory, AppColors.accentIndigo, local(bridge.MEMORY_MCP_NAME, "/memory")),
+        DshMcpPreset(L.common.telegram, L.codex.mcp.telegram, Icons.Outlined.Send, AppColors.accentTeal, local(bridge.TELEGRAM_MCP_NAME, "/telegram")),
         DshMcpPreset(L.common.jarvis, L.codex.mcp.voiceControlOfThisApp, Icons.Outlined.RecordVoiceOver, AppColors.accentTeal, local(bridge.JARVIS_MCP_NAME, "/jarvis")),
         DshMcpPreset(L.common.theme, L.codex.mcp.createSwitchAppThemes, Icons.Outlined.Palette, AppColors.accentAlt, local(bridge.THEME_MCP_NAME, "/theme")),
         DshMcpPreset(L.common.language, L.codex.mcp.translateTheAppAddLanguages, Icons.Outlined.Translate, AppColors.accentTeal, local(bridge.LANGUAGE_MCP_NAME, "/language")),

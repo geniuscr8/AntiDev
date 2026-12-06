@@ -454,6 +454,32 @@ fun OpenCodeSettingsScreen(
                 ) {
                     Text("+ Pollinations (free)")
                 }
+                OutlinedButton(
+                    onClick = {
+                        editing = OpenCodeCustomProvider(
+                            name = "Kilo Gateway (free, Anthropic)",
+                            kind = "anthropic",
+                            base_url = "https://ai-gateway.kilo.ai/api/v1",
+                            models = listOf(OpenCodeCustomModel(id = "kilo-auto/free", name = "Kilo Auto Free"))
+                        )
+                    },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("+ Kilo Gateway (Anthropic)")
+                }
+                OutlinedButton(
+                    onClick = {
+                        editing = OpenCodeCustomProvider(
+                            name = "Pollinations (free, Anthropic)",
+                            kind = "anthropic",
+                            base_url = "https://gen.pollinations.ai/v1",
+                            models = listOf(OpenCodeCustomModel(id = "openai/gpt-5.4-nano", name = "GPT-5.4 Nano"))
+                        )
+                    },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("+ Pollinations (Anthropic)")
+                }
             }
         }
         if (page == OpenCodeSettingsPage.MCP) OpenCodeMcpPage(backend, onOpenRea, onOpenReaGroups)

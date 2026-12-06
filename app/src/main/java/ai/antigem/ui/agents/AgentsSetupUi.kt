@@ -195,6 +195,7 @@ fun AgentsSettingsPage(
     modifier: Modifier = Modifier,
     onOpenGlobalContext: (() -> Unit)? = null,
     onOpenAgentMemory: (() -> Unit)? = null,
+    onOpenTelegram: (() -> Unit)? = null,
     onOpenEgm: (() -> Unit)? = null
 ) {
     var selected by remember(enabled) { mutableStateOf(enabled) }
@@ -231,6 +232,10 @@ fun AgentsSettingsPage(
         if (onOpenAgentMemory != null) {
             Spacer(Modifier.height(12.dp))
             ai.antigem.ui.settings.AgentMemoryEntryRow(onClick = onOpenAgentMemory)
+        }
+        if (onOpenTelegram != null) {
+            Spacer(Modifier.height(12.dp))
+            ai.antigem.ui.settings.TelegramEntryRow(onClick = onOpenTelegram)
         }
         if (onOpenEgm != null) {
             Spacer(Modifier.height(12.dp))

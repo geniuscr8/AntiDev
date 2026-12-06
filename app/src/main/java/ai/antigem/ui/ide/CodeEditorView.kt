@@ -190,6 +190,15 @@ class CodeEditorView @JvmOverloads constructor(
         }
     }
 
+    /** Inserts [text] at the cursor through the editor's input connection (the IDE accessory row). */
+    fun insertAtCursor(text: String) {
+        if (text.isEmpty()) return
+        editor.requestFocus()
+        val info = android.view.inputmethod.EditorInfo()
+        val connection = editor.onCreateInputConnection(info) ?: return
+        connection.commitText(text, 1)
+    }
+
     /** Number of lines in the file (at least 1). */
     fun lineCount(): Int = editor.lineCount.coerceAtLeast(1)
 

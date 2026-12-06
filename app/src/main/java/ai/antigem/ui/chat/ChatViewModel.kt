@@ -8,11 +8,13 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import ai.antigem.data.ai.FallbackRouter
 import ai.antigem.data.ai.UsageStore
 import ai.antigem.data.model.Message
 import ai.antigem.data.preferences.AuthPreferences
 import ai.antigem.data.remote.AgyHubClient
 import ai.antigem.data.remote.PromptExpansion
+import ai.antigem.data.security.CommandPolicy
 import ai.antigem.data.security.SecretGuard
 import ai.antigem.domain.model.AgentKind
 import ai.antigem.domain.model.AiModel
@@ -51,7 +53,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private val authPrefs get() = authPreferences
     private val store = ai.antigem.data.agent.ChatSessionStore()
     private val usageStore = UsageStore(application)
-    private val secretGuard = SecretGuard()
+    private val fallbackRouter = FallbackRouter(usageStore)
+    private val secretGuard = SecretGuard(modeProvider = { SecretGuard.loadMode(application) })
+    private val commandPolicy = CommandPolicy()
     val agyBackend: ai.antigem.data.agent.agy.AgyChatBackend = ai.antigem.data.agent.agy.AgyChatBackend(
         application = application,
         backendScope = viewModelScope,
@@ -106,6 +110,42 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             store.currentConversation.map { it?.agent?.name ?: "none" }.distinctUntilChanged()
                 .collect { ai.antigem.crash.CrashBreadcrumbs.chatAgent = it }
         }
+        // Telegram remote commands (/prompt, /approve, /deny from the paired chat)
+        ai.antigem.data.telegram.TelegramManager.onRemotePrompt = { prompt -> sendMessage(prompt) }
+        ai.antigem.data.telegram.TelegramManager.onRemoteApprove = { telegramApprovePending() }
+        ai.antigem.data.telegram.TelegramManager.onRemoteDeny = { telegramDenyPending() }
+    }
+
+    /** Pending approvals of the active agent as unified [PendingToolApproval]s, or null when this agent has no list to act on from Telegram. */
+    private fun telegramPendingForActive(): List<PendingToolApproval>? = when {
+        isClaudeActive -> claudeBackend.pendingPermissions.value
+            .filter { it.toolName != "AskUserQuestion" }
+            .map { pending ->
+                val command = (pending.input["command"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: ""
+                PendingToolApproval(
+                    ai.antigem.domain.model.ToolCall(id = pending.toolUseId, name = pending.toolName, command = command),
+                    pending.requestId
+                )
+            }
+        isOpenCodeActive || isCodexActive || isDshActive || isLocalActive -> null
+        else -> agyBackend.pendingApprovals.value
+    }
+
+    private fun telegramApprovePending(): String {
+        val pending = telegramPendingForActive()
+            ?: return "Approving from Telegram is not available for this agent yet — open AntiGem to review."
+        if (pending.isEmpty()) return "Nothing is waiting for approval."
+        val allowed = pending.count { commandPolicy.evaluate(it.toolCall.command).decision == CommandPolicy.Decision.ALLOW }
+        approveAllPendingTools(pending)
+        return if (allowed > 0) "Approved $allowed pending tool(s)." else "Nothing was approved (see AntiGem for confirmation or policy blocks)."
+    }
+
+    private fun telegramDenyPending(): String {
+        val pending = telegramPendingForActive()
+            ?: return "Denying from Telegram is not available for this agent yet — open AntiGem to review."
+        if (pending.isEmpty()) return "Nothing is waiting for approval."
+        rejectAllPendingTools(pending, "Denied from Telegram")
+        return "Denied ${pending.size} pending tool(s)."
     }
 
     private val isClaudeActive get() = store.currentConversation.value?.agent == AgentKind.CLAUDE
@@ -696,23 +736,41 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
      * hidden list of their paths at the end (the agent opens them in place). Sends once copies still running are done.
      */
     fun sendMessage(content: String) {
-        if (usageStore.isCapReached()) {
+        if (fallbackRouter.isCapReached()) {
             notifySendBlocked(L.chat.viewModel.dailyRequestCapReached)
             return
         }
-        if (secretGuard.hasSecrets(Message(role = "user", text = content))) {
-            notifySendBlocked(L.chat.viewModel.messageLooksLikeItContainsASecret)
-            return
+        val findings = secretGuard.scan(content)
+        val secretMode = secretGuard.mode()
+        val effectiveContent = when {
+            findings.isEmpty() || secretMode == SecretGuard.Mode.OFF -> content
+            secretMode == SecretGuard.Mode.WARN -> {
+                ai.antigem.ui.components.AppToastHelper.showToast(
+                    L.chat.viewModel.secretRedacted,
+                    ai.antigem.ui.components.ChatToastType.INFO
+                )
+                secretGuard.redact(content, findings)
+            }
+            else -> {
+                notifySendBlocked(L.chat.viewModel.messageLooksLikeItContainsASecret)
+                return
+            }
         }
+        // Meter accepted sends for the daily cap; the reply length is only known later, so it stays 0 here.
+        usageStore.record(
+            providerId = activeAgent.value.name.lowercase(),
+            promptChars = effectiveContent.length,
+            replyChars = 0
+        )
         val pending = uploadJobs.values.toList()
         if (pending.isEmpty() && !_isUploadingAttachment.value) {
-            sendNow(content)
+            sendNow(effectiveContent)
             return
         }
         viewModelScope.launch {
             for (job in pending) job.join()
             _isUploadingAttachment.first { !it }
-            sendNow(content)
+            sendNow(effectiveContent)
         }
     }
 
@@ -1055,9 +1113,49 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             agyBackend.refreshQuotas(force, showToastFeedback)
         }
     }
-    fun approveAndExecuteTerminalTool(toolCall: ai.antigem.domain.model.ToolCall, messageId: String, scope: String? = null) = if (isDshActive) dshBackend.approveTool(toolCall) else if (isCodexActive) codexBackend.approveTool(toolCall) else if (isOpenCodeActive) openCodeBackend.approveTool(toolCall) else if (isClaudeActive) claudeBackend.approveTool(toolCall) else agyBackend.approveAndExecuteTerminalTool(toolCall, messageId, scope)
+    fun approveAndExecuteTerminalTool(toolCall: ai.antigem.domain.model.ToolCall, messageId: String, scope: String? = null) {
+        val verdict = commandPolicy.evaluate(toolCall.command)
+        if (verdict.decision == CommandPolicy.Decision.HARD_BLOCK) {
+            rejectTerminalTool(toolCall, messageId, verdict.reason)
+            ai.antigem.ui.components.AppToastHelper.showToast(
+                L.chat.viewModel.commandBlockedByPolicy,
+                ai.antigem.ui.components.ChatToastType.ERROR
+            )
+            return
+        }
+        if (isDshActive) dshBackend.approveTool(toolCall) else if (isCodexActive) codexBackend.approveTool(toolCall) else if (isOpenCodeActive) openCodeBackend.approveTool(toolCall) else if (isClaudeActive) claudeBackend.approveTool(toolCall) else agyBackend.approveAndExecuteTerminalTool(toolCall, messageId, scope)
+    }
     fun rejectTerminalTool(toolCall: ai.antigem.domain.model.ToolCall, messageId: String, reason: String? = null) = if (isDshActive) dshBackend.rejectTool(toolCall, reason) else if (isCodexActive) codexBackend.rejectTool(toolCall, reason) else if (isOpenCodeActive) openCodeBackend.rejectTool(toolCall, reason) else if (isClaudeActive) claudeBackend.rejectTool(toolCall, reason) else agyBackend.rejectTerminalTool(toolCall, messageId, reason)
-    fun approveAllPendingTools(list: List<PendingToolApproval>) = if (isDshActive) list.forEach { dshBackend.approveTool(it.toolCall) } else if (isCodexActive) list.forEach { codexBackend.approveTool(it.toolCall) } else if (isOpenCodeActive) list.forEach { openCodeBackend.approveTool(it.toolCall) } else if (isClaudeActive) list.forEach { claudeBackend.approveTool(it.toolCall) } else agyBackend.approveAllPendingTools(list)
+    fun approveAllPendingTools(list: List<PendingToolApproval>) {
+        val allowed = ArrayList<PendingToolApproval>()
+        val needsConfirmation = ArrayList<PendingToolApproval>()
+        val hardBlocked = ArrayList<PendingToolApproval>()
+        for (item in list) {
+            when (commandPolicy.evaluate(item.toolCall.command).decision) {
+                CommandPolicy.Decision.HARD_BLOCK -> hardBlocked += item
+                CommandPolicy.Decision.NEEDS_CONFIRMATION -> needsConfirmation += item
+                CommandPolicy.Decision.ALLOW -> allowed += item
+            }
+        }
+        if (hardBlocked.isNotEmpty()) {
+            rejectAllPendingTools(
+                hardBlocked,
+                commandPolicy.evaluate(hardBlocked.first().toolCall.command).reason
+            )
+            ai.antigem.ui.components.AppToastHelper.showToast(
+                L.chat.viewModel.commandBlockedByPolicy,
+                ai.antigem.ui.components.ChatToastType.ERROR
+            )
+        }
+        if (needsConfirmation.isNotEmpty()) {
+            ai.antigem.ui.components.AppToastHelper.showToast(
+                L.chat.viewModel.commandsNeedConfirmation(needsConfirmation.size),
+                ai.antigem.ui.components.ChatToastType.INFO
+            )
+        }
+        if (allowed.isEmpty()) return
+        if (isDshActive) allowed.forEach { dshBackend.approveTool(it.toolCall) } else if (isCodexActive) allowed.forEach { codexBackend.approveTool(it.toolCall) } else if (isOpenCodeActive) allowed.forEach { openCodeBackend.approveTool(it.toolCall) } else if (isClaudeActive) allowed.forEach { claudeBackend.approveTool(it.toolCall) } else agyBackend.approveAllPendingTools(allowed)
+    }
     fun rejectAllPendingTools(list: List<PendingToolApproval>, reason: String? = null) = if (isDshActive) list.forEach { dshBackend.rejectTool(it.toolCall, reason) } else if (isCodexActive) list.forEach { codexBackend.rejectTool(it.toolCall, reason) } else if (isOpenCodeActive) list.forEach { openCodeBackend.rejectTool(it.toolCall, reason) } else if (isClaudeActive) list.forEach { claudeBackend.rejectTool(it.toolCall, reason) } else agyBackend.rejectAllPendingTools(list, reason)
     fun terminateRunningTerminalTool(toolCall: ai.antigem.domain.model.ToolCall, messageId: String) = if (isDshActive) dshBackend.stopStreaming() else if (isCodexActive) codexBackend.stopStreaming() else if (isOpenCodeActive) openCodeBackend.stopStreaming() else if (isClaudeActive) claudeBackend.stopStreaming() else agyBackend.terminateRunningTerminalTool(toolCall, messageId)
     fun proceedAfterTermination(toolCall: ai.antigem.domain.model.ToolCall, messageId: String, userInstructions: String?) {

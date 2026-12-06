@@ -114,6 +114,26 @@ private const val OPENROUTER_BASE_URL = "https://openrouter.ai/api"
 private class Preset(val label: String, val note: String, val provider: ClaudeProvider)
 
 private val PRESETS get() = listOf(
+    // Free no-signup endpoints. Kilo speaks Anthropic's API directly (no key); Pollinations' no-signup
+    // classic endpoint is OpenAI-only, so its Anthropic-compatible gen endpoint (a free key) is used here.
+    Preset(
+        "Kilo Gateway (free)",
+        "Free anonymous routing to :free models (200 req/hr per IP, no key required). Speaks Anthropic's API.",
+        ClaudeProvider(
+            name = "Kilo Gateway (free)", base_url = "https://ai-gateway.kilo.ai/api/v1",
+            models_url = "https://ai-gateway.kilo.ai/api/v1/models", needs_key = true,
+            models = listOf(ClaudeProviderModel("kilo-auto/free", "Kilo Auto Free"))
+        )
+    ),
+    Preset(
+        "Pollinations (free)",
+        "Pollinations' Anthropic-compatible endpoint (a free key from enter.pollinations.ai is required).",
+        ClaudeProvider(
+            name = "Pollinations (free)", base_url = "https://gen.pollinations.ai",
+            models_url = "https://gen.pollinations.ai/v1/models",
+            models = listOf(ClaudeProviderModel("openai/gpt-5.4-nano", "GPT-5.4 Nano"))
+        )
+    ),
     Preset(
         "OpenRouter", L.claude.providers.modelListIsFetchedAutomaticallyFree,
         ClaudeProvider(name = "OpenRouter", base_url = OPENROUTER_BASE_URL)
@@ -557,7 +577,7 @@ private fun ProviderEditor(
                     IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, L.common.close) }
                     Text(if (isNew) L.claude.providers.addProvider else L.claude.providers.editName(initial.name), fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.weight(1f))
                     TextButton(
-                        enabled = !saving && name.isNotBlank() && baseUrl.isNotBlank() && (!isNew || key.isNotBlank()),
+                        enabled = !saving && name.isNotBlank() && baseUrl.isNotBlank() && (!isNew || key.isNotBlank() || initial.needs_key),
                         onClick = {
                             val (p, err) = build()
                             if (p == null) {
@@ -591,7 +611,7 @@ private fun ProviderEditor(
                         )
                         OutlinedTextField(
                             key, { key = it }, label = { Text(L.common.apiKey) }, singleLine = true,
-                            placeholder = { Text(if (isNew) L.claude.providers.sk else "unchanged (${initial.api_key_hint ?: "saved"})") },
+                            placeholder = { Text(if (initial.needs_key) "optional (no key needed)" else if (isNew) L.claude.providers.sk else "unchanged (${initial.api_key_hint ?: "saved"})") },
                             visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth()
                         )
                         Text(L.claude.providers.howTheKeyIsSent, fontSize = 12.sp, color = muted)

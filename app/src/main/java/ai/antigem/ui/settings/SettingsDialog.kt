@@ -400,6 +400,10 @@ fun SettingsDialog(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     var currentSection by remember { mutableStateOf(initialSection ?: if (initialClaudePage != null && claude != null) SettingsSection.CLAUDE_PAGE else SettingsSection.MAIN) }
+    var showTelegram by remember { mutableStateOf(false) }
+    if (showTelegram) {
+        TelegramSettingsScreen(onClose = { showTelegram = false })
+    }
     // the Ubuntu chroot shown on its page (null: the one in use)
     var chrootManagePath by remember { mutableStateOf<String?>(null) }
     var claudePage by remember { mutableStateOf(initialClaudePage ?: ai.antigem.ui.claude.ClaudeSettingsPage.ACCOUNT) }
@@ -919,6 +923,7 @@ fun SettingsDialog(
                         onApply = onApplyAgents,
                         onOpenGlobalContext = { currentSection = SettingsSection.GLOBAL_CONTEXT },
                         onOpenAgentMemory = { currentSection = SettingsSection.AGENT_MEMORY },
+                        onOpenTelegram = { showTelegram = true },
                         onOpenEgm = { currentSection = SettingsSection.EGM }
                     )
                     SettingsSection.GLOBAL_CONTEXT -> GlobalContextScreen()
@@ -3421,6 +3426,8 @@ private fun McpSubScreen(
                 McpPreset(L.netcap.preset.title, L.netcap.preset.subtitle, Icons.Outlined.NetworkCheck, ai.antigem.theme.AppColors.accentIndigo,
                     localSpec(bridge.NETWORK_MCP_NAME, "/network")).takeIf { netcapOn },
                 McpPreset(L.common.notesToDos, L.settings.dialog.readEditYourNotes, Icons.Outlined.EditNote, ai.antigem.theme.AppColors.warning, localSpec(bridge.NOTES_MCP_NAME, "/notes")),
+                McpPreset(L.common.memory, L.settings.dialog.agentMemory, Icons.Outlined.Memory, ai.antigem.theme.AppColors.accentIndigo, localSpec(bridge.MEMORY_MCP_NAME, "/memory")),
+                McpPreset(L.common.telegram, L.settings.dialog.telegramSummaries, Icons.Outlined.Send, ai.antigem.theme.AppColors.accentTeal, localSpec(bridge.TELEGRAM_MCP_NAME, "/telegram")),
                 McpPreset(L.common.jarvis, L.settings.dialog.voiceControlOfThisApp, Icons.Outlined.RecordVoiceOver, ai.antigem.theme.AppColors.accentTeal, localSpec(bridge.JARVIS_MCP_NAME, "/jarvis")),
                 McpPreset(L.common.theme, L.settings.dialog.createSwitchAppThemes, Icons.Outlined.Palette, ai.antigem.theme.AppColors.accentAlt, localSpec(bridge.THEME_MCP_NAME, "/theme")),
                 McpPreset(L.common.language, L.settings.dialog.translateTheAppAddLanguages, Icons.Outlined.Translate, ai.antigem.theme.AppColors.accentTeal, localSpec(bridge.LANGUAGE_MCP_NAME, "/language")),
@@ -7190,6 +7197,9 @@ private fun DataProtectionSubScreen(
     val scope = rememberCoroutineScope()
     var isAdminActive by remember { mutableStateOf(AntiGemDeviceAdminReceiver.isAdminActive(context)) }
     var isShieldEnabled by remember { mutableStateOf(ManageSpaceActivity.isShieldEnabled(context)) }
+    var secretMode by remember { mutableStateOf(ai.antigem.data.security.SecretGuard.loadMode(context)) }
+    val usageStore = remember(context) { ai.antigem.data.ai.UsageStore(context) }
+    var dailyCapText by remember { mutableStateOf(usageStore.dailyRequestCap.takeIf { it > 0 }?.toString() ?: "") }
     var showDeactivateAdminDialog by remember { mutableStateOf(false) }
 
     val adminLauncher = rememberLauncherForActivityResult(
@@ -7473,6 +7483,103 @@ private fun DataProtectionSubScreen(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(L.settings.dialog.openSpaceManagerPreview, fontSize = 13.sp)
                 }
+            }
+        }
+
+        // Feature 3: outgoing secret guard mode + daily request cap
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = cardBg),
+            border = cardBorder
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = L.settings.dialog.secretGuardTitle,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = L.settings.dialog.secretGuardSubtitle,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    lineHeight = 16.sp
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ai.antigem.data.security.SecretGuard.Mode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = secretMode == mode,
+                            onClick = {
+                                secretMode = mode
+                                ai.antigem.data.security.SecretGuard.saveMode(context, mode)
+                            },
+                            label = {
+                                Text(
+                                    when (mode) {
+                                        ai.antigem.data.security.SecretGuard.Mode.OFF -> L.settings.dialog.secretGuardOff
+                                        ai.antigem.data.security.SecretGuard.Mode.WARN -> L.settings.dialog.secretGuardWarn
+                                        ai.antigem.data.security.SecretGuard.Mode.BLOCK -> L.settings.dialog.secretGuardBlock
+                                    }
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                            )
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = when (secretMode) {
+                        ai.antigem.data.security.SecretGuard.Mode.OFF -> L.settings.dialog.secretGuardOffHint
+                        ai.antigem.data.security.SecretGuard.Mode.WARN -> L.settings.dialog.secretGuardWarnHint
+                        ai.antigem.data.security.SecretGuard.Mode.BLOCK -> L.settings.dialog.secretGuardBlockHint
+                    },
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    lineHeight = 16.sp
+                )
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = cardBg),
+            border = cardBorder
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = L.settings.dialog.dailyRequestCapTitle,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = dailyCapText,
+                    onValueChange = { value ->
+                        val digits = value.filter { it.isDigit() }.take(6)
+                        dailyCapText = digits
+                        usageStore.dailyRequestCap = digits.toIntOrNull() ?: 0
+                    },
+                    label = { Text(L.settings.dialog.dailyRequestCapLabel) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = L.settings.dialog.dailyRequestCapHint,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    lineHeight = 16.sp
+                )
             }
         }
     }

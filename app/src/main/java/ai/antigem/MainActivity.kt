@@ -689,6 +689,10 @@ class MainActivity : ComponentActivity() {
                                         onClose = {
                                             currentViewMode =
                                                 if (previousViewMode == AppViewMode.BROWSER) AppViewMode.CHAT else previousViewMode
+                                        },
+                                        onFixWithAi = { prompt ->
+                                            chatViewModel.sendMessage(prompt)
+                                            currentViewMode = AppViewMode.CHAT
                                         }
                                     )
                                 }
