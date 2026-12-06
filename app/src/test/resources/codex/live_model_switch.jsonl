@@ -5,8 +5,8 @@
 {"method":"item/reasoning/summaryPartAdded","params":{"threadId":"thread_ms","turnId":"turn_1","itemId":"r1","summaryIndex":0}}
 {"method":"item/reasoning/summaryTextDelta","params":{"threadId":"thread_ms","turnId":"turn_1","itemId":"r1","summaryIndex":0,"delta":"Calculating flock size"}}
 {"method":"item/completed","params":{"threadId":"thread_ms","turnId":"turn_1","item":{"id":"r1","type":"reasoning","summary":["Calculating flock size"]}}}
-{"method":"item/agentMessage/delta","params":{"threadId":"thread_ms","turnId":"turn_1","itemId":"m1","delta":"There are 18 sheep."}}
-{"method":"item/completed","params":{"threadId":"thread_ms","turnId":"turn_1","item":{"id":"m1","type":"agentMessage","text":"There are 18 sheep."}}}
+{"method":"item/agentMessage/delta","params":{"threadId":"thread_ms","turnId":"turn_1","itemId":"m1","delta":"There are 18"}}
+{"method":"item/completed","params":{"threadId":"thread_ms","turnId":"turn_1","item":{"id":"m1","type":"agentMessage","text":"There are 18"}}}
 {"method":"thread/tokenUsage/updated","params":{"threadId":"thread_ms","turnId":"turn_1","tokenUsage":{"total":{"totalTokens":1200,"inputTokens":700,"cachedInputTokens":100,"cacheWriteInputTokens":0,"outputTokens":400,"reasoningOutputTokens":50},"last":{"totalTokens":700,"inputTokens":400,"cachedInputTokens":50,"cacheWriteInputTokens":0,"outputTokens":250,"reasoningOutputTokens":40}}}}
 {"method":"turn/completed","params":{"threadId":"thread_ms","turn":{"id":"turn_1","status":"completed","durationMs":4200}}}
 {"method":"thread/settings/updated","params":{"threadId":"thread_ms","threadSettings":{"model":"gpt-5.6-terra"}}}
