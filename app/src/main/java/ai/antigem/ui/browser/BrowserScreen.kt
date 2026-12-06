@@ -136,7 +136,8 @@ private fun formatBrowserUrl(input: String): String {
 fun BrowserScreen(
     isVisible: Boolean,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onFixWithAi: ((String) -> Unit)? = null
 ) {
     val sessionManager = BrowserSessionManager.instance
     val tabs = sessionManager.tabs
@@ -634,12 +635,20 @@ fun BrowserScreen(
                             }
                         }
 
-                        BrowserBarIconButton(
-                            icon = Icons.Rounded.MoreHoriz,
-                            contentDescription = L.browser.screen.moreOptions,
-                            tint = if (showMoreMenu) ClaudeTerracotta else null,
-                            onClick = { showMoreMenu = true }
-                        )
+                        BadgedBox {
+                            BrowserBarIconButton(
+                                icon = Icons.Rounded.MoreHoriz,
+                                contentDescription = L.browser.screen.moreOptions,
+                                tint = if (showMoreMenu) ClaudeTerracotta else null,
+                                onClick = { showMoreMenu = true }
+                            )
+                            val consoleErrorCount = activeTab?.consoleLogs?.count { it.level == "ERROR" } ?: 0
+                            if (consoleErrorCount > 0) {
+                                Badge {
+                                    Text(if (consoleErrorCount > 99) "99+" else "$consoleErrorCount")
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -857,7 +866,13 @@ fun BrowserScreen(
             },
             onClearBrowsingData = { showClearDataConfirm = true },
             onAutomationEndpoint = { showCdpEndpoint = true },
-            onCloseBrowser = { onClose() }
+            onCloseBrowser = { onClose() },
+            consoleErrorCount = activeTab?.consoleLogs?.count { it.level == "ERROR" } ?: 0,
+            onFixWithAi = onFixWithAi?.let { handler ->
+                {
+                    activeTab?.let { handler(browserFixPrompt(it.url, it.consoleLogs.toList())) }
+                }
+            }
         )
     }
 
@@ -969,7 +984,9 @@ private fun BrowserMenuSheet(
     onClearTabCache: () -> Unit,
     onClearBrowsingData: () -> Unit,
     onAutomationEndpoint: () -> Unit,
-    onCloseBrowser: () -> Unit
+    onCloseBrowser: () -> Unit,
+    consoleErrorCount: Int = 0,
+    onFixWithAi: (() -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -1099,6 +1116,20 @@ private fun BrowserMenuSheet(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column {
+                    if (consoleErrorCount > 0 && onFixWithAi != null) {
+                        BrowserMenuRow(
+                            icon = Icons.Outlined.BugReport,
+                            title = L.browser.screen.fixWithAiCount(consoleErrorCount),
+                            subtitle = L.browser.screen.fixWithAiSubtitle,
+                            tint = ClaudeTerracotta,
+                            onClick = { closeThen(onFixWithAi) }
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 60.dp),
+                            thickness = 0.5.dp,
+                            color = dividerColor
+                        )
+                    }
                     if (hasActivePage) {
                         // an icon on the home screen that opens this page in AntiGem's browser
                         val homeContext = androidx.compose.ui.platform.LocalContext.current
@@ -2154,6 +2185,26 @@ private fun TabCardView(
             }
         }
     }
+}
+
+/** The prompt Fix-with-AI sends to the active chat: the page URL plus its recent console errors. */
+private fun browserFixPrompt(url: String, consoleLogs: List<BrowserConsoleMessage>): String {
+    val errors = consoleLogs.filter { it.level == "ERROR" }.takeLast(10)
+    return buildString {
+        append("Fix the JavaScript errors on this web page.\n\n")
+        append("URL: ").append(url).append("\n\nConsole errors:\n")
+        if (errors.isEmpty()) {
+            append("(none recorded)\n")
+        } else {
+            errors.forEach { log ->
+                append("- [ERROR] ").append(log.message)
+                if (log.sourceId.isNotBlank()) append(" (").append(log.sourceId)
+                if (log.lineNumber > 0) append(":").append(log.lineNumber)
+                if (log.sourceId.isNotBlank()) append(")")
+                append("\n")
+            }
+        }
+    }.trim()
 }
 
 /**

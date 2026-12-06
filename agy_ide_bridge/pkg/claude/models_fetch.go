@@ -193,10 +193,14 @@ func fetchModelsPage(ctx context.Context, p Provider, pageURL string, raw *Fetch
 	if err != nil {
 		return nil, 0, err
 	}
-	req.Header.Set("Authorization", "Bearer "+p.APIKey)
+	if p.APIKey != "" {
+		req.Header.Set("Authorization", "Bearer "+p.APIKey)
+		if !isOpenRouter(pageURL) {
+			// Anthropic-style lists want these; OpenRouter answers them with a short Anthropic-only list instead
+			req.Header.Set("x-api-key", p.APIKey)
+		}
+	}
 	if !isOpenRouter(pageURL) {
-		// Anthropic-style lists want these; OpenRouter answers them with a short Anthropic-only list instead
-		req.Header.Set("x-api-key", p.APIKey)
 		req.Header.Set("anthropic-version", "2023-06-01")
 	}
 	for k, v := range p.Headers {

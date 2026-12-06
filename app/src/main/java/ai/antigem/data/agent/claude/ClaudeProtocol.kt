@@ -863,7 +863,9 @@ data class ClaudeProvider(
     /** Stops the CLI from sending experimental beta fields that strict gateways reject. */
     val disable_betas: Boolean = false,
     val models: List<ClaudeProviderModel> = emptyList(),
-    val openrouter: Boolean = false
+    val openrouter: Boolean = false,
+    /** True when the endpoint works anonymously, so the editor may save it with an empty key. */
+    val needs_key: Boolean = false
 )
 
 @Serializable
