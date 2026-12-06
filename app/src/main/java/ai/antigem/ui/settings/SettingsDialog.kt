@@ -195,7 +195,9 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     DEV_RUNTIME({ L.settings.developer.runtimeTitle }, { L.settings.developer.runtimeSubtitle }),
     TROUBLESHOOT({ L.settings.dialog.troubleshoot }, { L.settings.dialog.troubleshootSubtitle }),
     CHANGELOG({ L.settings.dialog.whatsNew }, { L.settings.dialog.everyAntigemVersionAndWhatChanged }),
-    ABOUT({ L.settings.dialog.aboutInfo }, { L.settings.dialog.appVersionPackageDetailsAndBridge });
+    ABOUT({ L.settings.dialog.aboutInfo }, { L.settings.dialog.appVersionPackageDetailsAndBridge }),
+    /** The in-app guide (Settings → Doc): how to use the app, features, functions, debugging and credits. */
+    DOCS({ "Doc" }, { "How to use, features, functions and debugging" });
     val title: String get() = titleText()
     val subtitle: String get() = subtitleText()
 
@@ -1203,6 +1205,11 @@ fun SettingsDialog(
                         cardBorder = cardBorder,
                         onNavigate = { currentSection = it }
                     )
+                    SettingsSection.DOCS -> DocScreen(
+                        cardBg = cardBg,
+                        cardBorder = cardBorder,
+                        onNavigate = { currentSection = it }
+                    )
                 }
             }
         }
@@ -1425,6 +1432,7 @@ private fun MainSettingsMenu(
             listOfNotNull(
                 row(SettingsSection.UPDATES, Icons.Outlined.SystemUpdateAlt, c.info),
                 row(SettingsSection.TROUBLESHOOT, Icons.Outlined.HealthAndSafety, c.warning),
+                row(SettingsSection.DOCS, Icons.Outlined.MenuBook, c.info),
                 row(SettingsSection.ABOUT, Icons.Outlined.Info, c.accentAlt, "v${BuildConfig.VERSION_NAME}"),
                 // unlocked in About (the version, 7 taps); Diagnostics & Performance is in it
                 if (ai.antigem.data.debug.DeveloperOptions.enabled) row(SettingsSection.DEVELOPER, Icons.Outlined.DeveloperMode, c.accentIndigo,

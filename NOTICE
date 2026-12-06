@@ -1,0 +1,29 @@
+AntiDev
+=======
+
+AntiDev is a modified fork of AntiGem.
+
+Original AntiGem
+----------------
+Copyright (C) 2026 Santosh Kurmi
+Upstream repository: https://github.com/antigem/antigem
+License: GNU General Public License v3.0 or later (see LICENSE).
+
+All original AntiGem code, documentation and assets in this repository
+remain under the GPLv3, with authorship and history preserved. This fork
+keeps the upstream copyright notice (see README.md) and the full LICENSE
+text unchanged.
+
+AntiDev modifications
+---------------------
+Modifications specific to AntiDev (maintained at
+https://github.com/geniuscr8/AntiDev) include the safety guards
+(SecretGuard / CommandPolicy configuration), usage metering with a daily
+request cap, free OpenAI/Anthropic provider presets, browser Fix-with-AI,
+the editor accessory row, the Telegram integration, Memory MCP exposure,
+the in-app Doc page, and the debug APK verification workflow.
+
+AntiDev modifications are distributed under the same GNU GPLv3 terms as
+the original work. Third-party components retain their own licenses; see
+the respective files under app/src/main/assets, agy_ide_bridge and
+extensions.
