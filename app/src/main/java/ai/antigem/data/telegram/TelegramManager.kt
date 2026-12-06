@@ -197,7 +197,7 @@ object TelegramManager {
         refreshState()
     }
 
-    private suspend fun pollLoop() {
+    private suspend fun CoroutineScope.pollLoop() {
         var backoffMs = 1_000L
         while (isActive) {
             val currentToken = token()

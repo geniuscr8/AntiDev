@@ -635,19 +635,22 @@ fun BrowserScreen(
                             }
                         }
 
-                        BadgedBox {
+                        BadgedBox(
+                            badge = {
+                                val consoleErrorCount = activeTab?.consoleLogs?.count { it.level == "ERROR" } ?: 0
+                                if (consoleErrorCount > 0) {
+                                    Badge {
+                                        Text(if (consoleErrorCount > 99) "99+" else "$consoleErrorCount")
+                                    }
+                                }
+                            }
+                        ) {
                             BrowserBarIconButton(
                                 icon = Icons.Rounded.MoreHoriz,
                                 contentDescription = L.browser.screen.moreOptions,
                                 tint = if (showMoreMenu) ClaudeTerracotta else null,
                                 onClick = { showMoreMenu = true }
                             )
-                            val consoleErrorCount = activeTab?.consoleLogs?.count { it.level == "ERROR" } ?: 0
-                            if (consoleErrorCount > 0) {
-                                Badge {
-                                    Text(if (consoleErrorCount > 99) "99+" else "$consoleErrorCount")
-                                }
-                            }
                         }
                     }
                 }
