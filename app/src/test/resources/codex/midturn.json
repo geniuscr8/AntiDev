@@ -1,0 +1,25 @@
+{
+  "thread":"thread_mid",
+  "snapshot_after":3,
+  "events":[
+    {"method":"turn/started","params":{"turn":{"id":"t1","status":"inProgress"}}},
+    {"method":"item/started","params":{"turnId":"t1","item":{"id":"u1","type":"userMessage","content":[{"type":"text","text":"First question"}]}}},
+    {"method":"item/agentMessage/delta","params":{"turnId":"t1","itemId":"m1","delta":"First answer"}},
+    {"method":"item/completed","params":{"turnId":"t1","item":{"id":"m1","type":"agentMessage","text":"First answer"}}},
+    {"method":"turn/completed","params":{"turn":{"id":"t1","status":"completed","durationMs":1000}}},
+    {"method":"turn/started","params":{"turn":{"id":"t2","status":"inProgress"}}},
+    {"method":"item/started","params":{"turnId":"t2","item":{"id":"u2","type":"userMessage","content":[{"type":"text","text":"Second question"}]}}},
+    {"method":"item/agentMessage/delta","params":{"turnId":"t2","itemId":"m2","delta":"Second answer part one, "}},
+    {"method":"item/agentMessage/delta","params":{"turnId":"t2","itemId":"m2","delta":"and part two."}},
+    {"method":"item/completed","params":{"turnId":"t2","item":{"id":"m2","type":"agentMessage","text":"Second answer part one, and part two."}}},
+    {"method":"turn/completed","params":{"turn":{"id":"t2","status":"completed","durationMs":2000}}}
+  ],
+  "snapshot":[
+    {"id":"t2","status":"inProgress","items":[{"id":"u2","type":"userMessage","content":[{"type":"text","text":"Second question"}]}]},
+    {"id":"t1","status":"completed","items":[{"id":"u1","type":"userMessage","content":[{"type":"text","text":"First question"}]},{"id":"m1","type":"agentMessage","text":"First answer"}]}
+  ],
+  "final":[
+    {"id":"t2","status":"completed","items":[{"id":"u2","type":"userMessage","content":[{"type":"text","text":"Second question"}]},{"id":"m2","type":"agentMessage","text":"Second answer part one, and part two."}]},
+    {"id":"t1","status":"completed","items":[{"id":"u1","type":"userMessage","content":[{"type":"text","text":"First question"}]},{"id":"m1","type":"agentMessage","text":"First answer"}]}
+  ]
+}
