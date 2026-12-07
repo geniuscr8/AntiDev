@@ -1,0 +1,12 @@
+{
+  "arm64": {
+    "url": "https://github.com/antigem/antigem/releases/download/rootfs-v2/bootrapz_2026-11-19.zip",
+    "sha256": "1fbf9c908375184a8c33c1ea6defbe9f74291488efee74f2760a08604a6f354b",
+    "size": 400054861
+  },
+  "x86_64": {
+    "url": "https://github.com/antigem/antigem/releases/download/rootfs-v2/bootrapz_x86_64_2026-11-20.zip",
+    "sha256": "efa5a6a098548444e7bc33e5e78bafa4389c27e923a4b9546c7ed5f119890e3b",
+    "size": 419473812
+  }
+}

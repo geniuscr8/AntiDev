@@ -108,6 +108,7 @@ private class Preset(val label: String, val note: String, val provider: CodexPro
 private val PRESETS get() = listOf(
     Preset("Kilo Gateway (free)", "Free anonymous routing to :free models (200 req/hr per IP, no key required).", CodexProvider(name = "Kilo Gateway (free)", base_url = "https://ai-gateway.kilo.ai/api/v1")),
     Preset("Pollinations (free)", "Free public OpenAI-compatible endpoint (no key or signup required).", CodexProvider(name = "Pollinations (free)", base_url = "https://text.pollinations.ai/openai")),
+    Preset("CodeGod Router (local)", "On-device CodeGod gateway (127.0.0.1:4000); use LOCAL_API_KEY from ~/.codegod-router/.env as the key.", CodexProvider(name = "CodeGod Router (local)", base_url = "http://127.0.0.1:4000/v1")),
     Preset("Sail", L.codex.providers.presetSail, CodexProvider(name = "Sail", base_url = "https://api.sailresearch.com/v1")),
     Preset("OpenRouter", L.codex.providers.presetOpenrouter, CodexProvider(name = "OpenRouter", base_url = "https://openrouter.ai/api/v1")),
     Preset("Ollama", L.codex.providers.presetOllama, CodexProvider(name = "Ollama", base_url = "http://127.0.0.1:11434/v1")),

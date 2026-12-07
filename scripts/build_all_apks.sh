@@ -15,11 +15,15 @@ OUTPUT_DIR="${ROOT_DIR}/output"
 MODE="debug"
 ABI="arm64"
 CHROOT=""
+OFFLINE=""
 for arg in "$@"; do
     case "$arg" in
         --release|-r) MODE="release" ;;
         --x86_64) ABI="x86_64" ;;
         --chroot) CHROOT="true" ;;
+        --offline) OFFLINE="rootfs" ;;
+        --offline=rootfs) OFFLINE="rootfs" ;;
+        --offline=full) OFFLINE="full" ;;
     esac
 done
 # file names: the arm64 build has none of these suffixes (the in-app updater asks for the name of its own build)
@@ -35,6 +39,21 @@ elif [[ "${CHROOT}" == "true" ]]; then
     SUFFIX="-chroot"
     ARCHIVE="antiGem-chroot"
     GRADLE_ARGS+=(-Pchroot=true)
+fi
+# AntiDev offline variants (arm64 normal build only): rootfs bundled / rootfs + agents bundled
+if [[ -n "${OFFLINE}" ]]; then
+    if [[ "${ABI}" == "x86_64" || "${CHROOT}" == "true" ]]; then
+        echo "Offline variants are arm64-only for now (no --x86_64/--chroot combination)" >&2
+        exit 1
+    fi
+    GRADLE_ARGS+=(-Poffline="${OFFLINE}")
+    if [[ "${OFFLINE}" == "full" ]]; then
+        SUFFIX="${SUFFIX}-full-offline"
+        ARCHIVE="${ARCHIVE}-full-offline"
+    else
+        SUFFIX="${SUFFIX}-offline"
+        ARCHIVE="${ARCHIVE}-offline"
+    fi
 fi
 
 echo "================================================================="

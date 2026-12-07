@@ -135,6 +135,15 @@ private val PRESETS get() = listOf(
         )
     ),
     Preset(
+        "CodeGod Router (local)",
+        "On-device CodeGod gateway (127.0.0.1:4000, Anthropic /v1/messages). Paste LOCAL_API_KEY from ~/.codegod-router/.env as the key.",
+        ClaudeProvider(
+            name = "CodeGod Router (local)", base_url = "http://127.0.0.1:4000",
+            models_url = "http://127.0.0.1:4000/v1/models",
+            models = listOf(ClaudeProviderModel("codegod-auto", "CodeGod Auto"))
+        )
+    ),
+    Preset(
         "OpenRouter", L.claude.providers.modelListIsFetchedAutomaticallyFree,
         ClaudeProvider(name = "OpenRouter", base_url = OPENROUTER_BASE_URL)
     ),
