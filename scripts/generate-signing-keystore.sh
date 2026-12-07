@@ -25,7 +25,9 @@ if [ -e "$KEYSTORE" ]; then
 fi
 
 STORE_PW="$(openssl rand -hex 24)"
-KEY_PW="$(openssl rand -hex 24)"
+# PKCS12 keystores protect the private key with the store password (a separate
+# key password is a JKS-only concept), so both secrets carry the same value.
+KEY_PW="$STORE_PW"
 printf 'ANTIDEV_KEYSTORE_PASSWORD=%s\nANTIDEV_KEY_PASSWORD=%s\nANTIDEV_KEY_ALIAS=%s\n' \
     "$STORE_PW" "$KEY_PW" "$ALIAS" > "$PASSWORDS"
 chmod 600 "$PASSWORDS"
