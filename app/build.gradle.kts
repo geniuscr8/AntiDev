@@ -1,3 +1,6 @@
+import java.io.File
+import java.util.Properties
+
 // ---------------------------------------------------------------------------------------------------- version.json
 // version.json has the stable release at the top level and, for testers, a beta in "beta" (version_code, version_name
 // like 2.0.4-beta.1, changelog). Every release, beta or stable, takes the next version_code: the biggest one in the
@@ -160,14 +163,14 @@ val apkSuffix = when {
 // both debug and release builds sign with it, so every AntiDev APK keeps one consistent signature
 // and installs over the previous one. Without them the builds fall back to upstream behaviour
 // (default debug key; release.jks from the RELEASE_KEYSTORE_BASE64 secret).
-val antidevKeystoreProps = java.util.Properties().apply {
+val antidevKeystoreProps = Properties().apply {
     val propsFile = rootProject.file("keystore.properties")
     if (propsFile.exists()) propsFile.inputStream().use { load(it) }
 }
 fun antidevSigningValue(envName: String, propName: String): String? =
     System.getenv(envName)?.takeIf { it.isNotBlank() }
         ?: antidevKeystoreProps.getProperty(propName)?.takeIf { it.isNotBlank() }
-val antidevKeystoreFile: java.io.File? =
+val antidevKeystoreFile: File? =
     antidevSigningValue("ANTIDEV_KEYSTORE_PATH", "antidev.keystore.path")?.let { file(it) }
         ?: file("antidev.jks").takeIf { it.exists() }
 val antidevKeystorePassword = antidevSigningValue("ANTIDEV_KEYSTORE_PASSWORD", "antidev.keystore.password")
