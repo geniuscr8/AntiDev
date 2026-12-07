@@ -1273,19 +1273,28 @@ fun ChatHistoryDrawer(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
+                // Left tools live in their own weighted, horizontally scrollable row: on a narrow
+                // drawer they scroll sideways instead of colliding with the profile button (right).
+                Row(
+                    modifier = Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                 // Settings on left: icon only, same style as the Themes button next to it
                 Surface(
                     onClick = onOpenSettings,
                     shape = RoundedCornerShape(8.dp),
                     color = Color.Transparent,
-                    modifier = Modifier.padding(end = 4.dp)
+                    modifier = Modifier.size(40.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Settings,
-                        contentDescription = L.common.settings,
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(8.dp).size(20.dp)
-                    )
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.Settings,
+                            contentDescription = L.common.settings,
+                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
 
                 // Themes: a floating picker over the sidebar and chat, to try themes and see them live
@@ -1294,14 +1303,16 @@ fun ChatHistoryDrawer(
                         onClick = onOpenThemes,
                         shape = RoundedCornerShape(8.dp),
                         color = Color.Transparent,
-                        modifier = Modifier.padding(end = 4.dp)
+                        modifier = Modifier.size(40.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Palette,
-                            contentDescription = L.common.themes,
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                            modifier = Modifier.padding(8.dp).size(20.dp)
-                        )
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.Palette,
+                                contentDescription = L.common.themes,
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
 
@@ -1311,21 +1322,23 @@ fun ChatHistoryDrawer(
                     onClick = { miniAppsContext.startActivity(android.content.Intent(miniAppsContext, ai.antigem.ui.miniapps.MiniAppsActivity::class.java)) },
                     shape = RoundedCornerShape(8.dp),
                     color = Color.Transparent,
-                    modifier = Modifier.padding(end = 4.dp)
+                    modifier = Modifier.size(40.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Apps,
-                        contentDescription = L.drawer.chatHistoryDrawer.miniApps,
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(8.dp).size(20.dp)
-                    )
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.Apps,
+                            contentDescription = L.drawer.chatHistoryDrawer.miniApps,
+                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
 
                 // Connect to PC: which PC is in use, switch, add one
                 pcButton?.invoke()
+                }
 
-                // keeps the profile / login button on the right
-                Spacer(modifier = Modifier.weight(1f))
+                // keeps the profile / login button on the right (the scrollable left group takes the slack)
 
                 // Profile / Login on right
                 if (accountsButton != null) {

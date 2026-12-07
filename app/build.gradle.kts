@@ -155,6 +155,26 @@ val apkSuffix = when {
     else -> ""
 }
 
+// AntiDev signing (AntiDev fork addition): when ANTIDEV_KEYSTORE_* env vars (CI secrets) or a
+// keystore.properties file (see keystore.properties.template at the repo root) provide a keystore,
+// both debug and release builds sign with it, so every AntiDev APK keeps one consistent signature
+// and installs over the previous one. Without them the builds fall back to upstream behaviour
+// (default debug key; release.jks from the RELEASE_KEYSTORE_BASE64 secret).
+val antidevKeystoreProps = java.util.Properties().apply {
+    val propsFile = rootProject.file("keystore.properties")
+    if (propsFile.exists()) propsFile.inputStream().use { load(it) }
+}
+fun antidevSigningValue(envName: String, propName: String): String? =
+    System.getenv(envName)?.takeIf { it.isNotBlank() }
+        ?: antidevKeystoreProps.getProperty(propName)?.takeIf { it.isNotBlank() }
+val antidevKeystoreFile: java.io.File? =
+    antidevSigningValue("ANTIDEV_KEYSTORE_PATH", "antidev.keystore.path")?.let { file(it) }
+        ?: file("antidev.jks").takeIf { it.exists() }
+val antidevKeystorePassword = antidevSigningValue("ANTIDEV_KEYSTORE_PASSWORD", "antidev.keystore.password")
+val antidevKeyPassword = antidevSigningValue("ANTIDEV_KEY_PASSWORD", "antidev.key.password")
+val antidevKeyAlias = antidevSigningValue("ANTIDEV_KEY_ALIAS", "antidev.key.alias") ?: "antidev"
+val hasAntidevKeystore = antidevKeystoreFile != null && antidevKeystorePassword != null && antidevKeyPassword != null
+
 android {
     namespace = "ai.antigem"
     compileSdk = 37
@@ -194,12 +214,22 @@ android {
             keyAlias = "antigem"
             keyPassword = "123456"
         }
+        if (antidevKeystoreFile != null && antidevKeystorePassword != null && antidevKeyPassword != null) {
+            create("antidev") {
+                storeFile = antidevKeystoreFile
+                storePassword = antidevKeystorePassword
+                keyAlias = antidevKeyAlias
+                keyPassword = antidevKeyPassword
+            }
+        }
     }
 
     // Local ports differ per app so they can all run side by side: the old com.termux build uses 1234/1235/8765,
     // release (ai.antigem) 1236/1237/8767, debug (ai.antidev, see androidComponents below) 1238/1239/8768
     buildTypes {
         debug {
+            // Consistent AntiDev signature for CI/local signed builds when a keystore is configured
+            if (hasAntidevKeystore) signingConfig = signingConfigs.getByName("antidev")
             buildConfigField("int", "BRIDGE_PORT", "1238")
             buildConfigField("int", "HUB_PORT", "1239")
             buildConfigField("int", "BROWSER_MCP_PORT", "8768")
@@ -213,7 +243,7 @@ android {
             buildConfigField("boolean", "HAS_CHROOT", "${hasChroot("release")}")
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.findByName("antidev") ?: signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

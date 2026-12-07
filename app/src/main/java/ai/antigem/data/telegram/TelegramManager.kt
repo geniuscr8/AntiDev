@@ -135,6 +135,20 @@ object TelegramManager {
         return code.takeIf { expiry > System.currentTimeMillis() }
     }
 
+    /**
+     * Splits an incoming message into (command, rest): "/prompt@AntiDevBot hello there" becomes
+     * "/prompt" to "hello there" (Telegram appends @BotName in groups). Non-commands return
+     * "" to the trimmed text, and lookalikes such as "/promptfoo" stay their own command.
+     */
+    internal fun parseCommand(text: String): Pair<String, String> {
+        val trimmed = text.trim()
+        if (!trimmed.startsWith("/")) return "" to trimmed
+        val splitAt = trimmed.indexOfFirst { it.isWhitespace() }
+        val raw = if (splitAt < 0) trimmed else trimmed.substring(0, splitAt)
+        val rest = if (splitAt < 0) "" else trimmed.substring(splitAt).trim()
+        return raw.substringBefore('@').lowercase() to rest
+    }
+
     // ---------------- Bot API ----------------
 
     suspend fun testToken(candidate: String): Result<String> = withContext(Dispatchers.IO) {
@@ -229,7 +243,7 @@ object TelegramManager {
         return result.optJSONArray("result") ?: JSONArray()
     }
 
-    private fun handleUpdate(botToken: String, update: JSONObject) {
+    private suspend fun handleUpdate(botToken: String, update: JSONObject) {
         val updateId = update.optLong("update_id", 0L)
         if (updateId > 0) {
             prefs()?.edit()?.putLong(KEY_OFFSET, updateId + 1)?.apply()
@@ -239,10 +253,11 @@ object TelegramManager {
         val text = message.optString("text").trim()
         if (text.isEmpty()) return
 
+        val (command, rest) = parseCommand(text)
         val paired = pairedChatId()
         if (paired == null) {
-            if (text.startsWith("/start")) {
-                val code = text.removePrefix("/start").trim().split(" ").firstOrNull { it.isNotBlank() }
+            if (command == "/start") {
+                val code = rest.split(Regex("\\s+")).firstOrNull { it.isNotBlank() }
                 val expected = validPairingCode()
                 if (expected != null && code == expected) {
                     prefs()?.edit()
@@ -257,21 +272,27 @@ object TelegramManager {
         }
         if (chatId != paired) return
 
-        when {
-            text.startsWith("/prompt") -> {
-                val prompt = text.removePrefix("/prompt").trim()
-                if (prompt.isNotEmpty()) {
-                    onRemotePrompt?.invoke(prompt)
-                    reply(botToken, chatId, "Sent to AntiGem.")
+        // Callbacks touch chat state: run them on the main dispatcher, not the polling IO thread.
+        when (command) {
+            "/prompt" -> {
+                if (rest.isNotEmpty()) {
+                    withContext(Dispatchers.Main) { onRemotePrompt?.invoke(rest) }
+                    reply(botToken, chatId, "Sent to AntiDev.")
                 }
             }
-            text.startsWith("/approve") ->
-                reply(botToken, chatId, onRemoteApprove?.invoke() ?: "No AntiGem chat is open to approve in right now.")
-            text.startsWith("/deny") ->
-                reply(botToken, chatId, onRemoteDeny?.invoke() ?: "No AntiGem chat is open to deny in right now.")
-            text.startsWith("/status") ->
-                reply(botToken, chatId, "AntiGem Telegram is paired and listening. Commands: /prompt <text>, /approve, /deny, /status.")
-            text.startsWith("/start") ->
+            "/approve" -> reply(
+                botToken, chatId,
+                withContext(Dispatchers.Main) { onRemoteApprove?.invoke() }
+                    ?: "No AntiDev chat is open to approve in right now."
+            )
+            "/deny" -> reply(
+                botToken, chatId,
+                withContext(Dispatchers.Main) { onRemoteDeny?.invoke() }
+                    ?: "No AntiDev chat is open to deny in right now."
+            )
+            "/status" ->
+                reply(botToken, chatId, "AntiDev Telegram is paired and listening. Commands: /prompt <text>, /approve, /deny, /status.")
+            "/start" ->
                 reply(botToken, chatId, "Already paired. Commands: /prompt <text>, /approve, /deny, /status.")
         }
     }

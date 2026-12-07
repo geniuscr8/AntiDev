@@ -88,3 +88,6 @@ chat_issue.md
 /antigem_website/
 /my_website/
 /website/
+
+# AntiDev signing (local only — see keystore.properties.template)
+keystore.properties
