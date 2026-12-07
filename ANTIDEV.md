@@ -53,7 +53,7 @@ Regular update (keeps every AntiDev commit, replays them on new upstream):
 git fetch upstream
 git checkout main            # AntiDev's branch: upstream + AntiDev commits
 git rebase upstream/standalone
-# resolve any conflicts intentionally, favouring upstream behaviour
+# resolve any conflicts intentionally, favouring upstream behaviour (except README.md, where AntiDev's rewrite wins)
 # unless an AntiDev feature depends on the older code
 ./gradlew :app:testDebugUnitTest   # or dispatch the APK Verify workflow
 git push --force-with-lease        # rewrites only this fork's history
