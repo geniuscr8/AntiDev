@@ -134,13 +134,82 @@ def write_png(path, size, rows):
         f.write(png)
 
 
+def render_from_image(size, round_icon=False):
+    """Rasterize the original AntiDev logo (docs/readme/antidev-logo.png): shield crop, resized.
+    Requires Pillow; falls back to the drawn shapes when unavailable."""
+    from PIL import Image, ImageChops, ImageDraw
+
+    img = Image.open(os.path.join(ROOT, "docs/readme/antidev-logo.png")).convert("RGBA")
+    w, h = img.size
+    crop = img.crop((int(w * 0.08), int(h * 0.03), int(w * 0.92), int(h * 0.62)))
+    # Keep only the shield+swoosh component: flood-fill from a seed inside the shield and
+    # erase everything else (the tops of the "AntiDev" wordmark below it are separate blobs).
+    if not hasattr(render_from_image, "_cache"):
+        alpha = crop.split()[3]
+        cw, ch = crop.size
+        px = alpha.load()
+        visited = bytearray(cw * ch)
+        seed = None
+        for yy in range(ch):
+            for xx in range(cw):
+                if px[xx, yy] > 8:
+                    seed = (xx, yy)
+                    break
+            if seed:
+                break
+        stack = [seed]
+        visited[seed[1] * cw + seed[0]] = 1
+        while stack:
+            x, y = stack.pop()
+            for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if 0 <= nx < cw and 0 <= ny < ch:
+                    idx = ny * cw + nx
+                    if not visited[idx] and px[nx, ny] > 8:
+                        visited[idx] = 1
+                        stack.append((nx, ny))
+        keep = Image.frombytes("L", (cw, ch), bytes(visited))
+        crop = crop.copy()
+        crop.putalpha(ImageChops.multiply(alpha, keep))
+        render_from_image._cache = crop
+    crop = render_from_image._cache.copy()
+    bbox = crop.split()[3].point(lambda a: 255 if a > 8 else 0).getbbox()
+    if bbox:
+        crop = crop.crop(bbox)
+    side = max(crop.size)
+    canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    canvas.paste(crop, ((side - crop.size[0]) // 2, (side - crop.size[1]) // 2), crop)
+    if not round_icon:
+        bg = Image.new("RGBA", (side, side), (11, 14, 19, 255))
+        bg.alpha_composite(canvas)
+        canvas = bg
+    out = canvas.resize((size, size), Image.LANCZOS)
+    if round_icon:
+        mask = Image.new("L", (size, size), 0)
+        ImageDraw.Draw(mask).ellipse([0, 0, size - 1, size - 1], fill=255)
+        out.putalpha(ImageChops.multiply(out.split()[3], mask))
+    raw = out.tobytes()
+    return [raw[i * size * 4:(i + 1) * size * 4] for i in range(size)]
+
+
 def main():
+    source = os.path.join(ROOT, "docs/readme/antidev-logo.png")
+    use_image = os.path.isfile(source)
+    if use_image:
+        try:
+            import PIL  # noqa: F401
+        except ImportError:
+            print("Pillow not installed — falling back to drawn shapes (pip install pillow for image icons)")
+            use_image = False
     for density, size in DENSITIES.items():
         folder = os.path.join(RES, f"mipmap-{density}")
         os.makedirs(folder, exist_ok=True)
-        write_png(os.path.join(folder, "ic_launcher.png"), size, render(size, round_icon=False))
-        write_png(os.path.join(folder, "ic_launcher_round.png"), size, render(size, round_icon=True))
-        print(f"{density}: {size}x{size} written")
+        if use_image:
+            write_png(os.path.join(folder, "ic_launcher.png"), size, render_from_image(size, round_icon=False))
+            write_png(os.path.join(folder, "ic_launcher_round.png"), size, render_from_image(size, round_icon=True))
+        else:
+            write_png(os.path.join(folder, "ic_launcher.png"), size, render(size, round_icon=False))
+            write_png(os.path.join(folder, "ic_launcher_round.png"), size, render(size, round_icon=True))
+        print(f"{density}: {size}x{size} written ({'from logo image' if use_image else 'drawn shapes'})")
 
 
 if __name__ == "__main__":

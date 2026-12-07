@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/readme/icon.svg" alt="AntiDev app icon" width="112">
+<img src="docs/readme/icon.png" alt="AntiDev app icon" width="112">
 
 # AntiDev
 
