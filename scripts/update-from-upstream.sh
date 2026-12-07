@@ -10,8 +10,8 @@
 #   3. if upstream has not moved since your last rebase, exits with "already up to date"
 #   4. creates a local backup branch (antidev-backup-YYYYMMDD-HHMMSS) before touching anything
 #   5. rebases AntiDev's main onto upstream/standalone, replaying every AntiDev commit
-#      (a README.md-only conflict is auto-resolved in favour of upstream; the AntiDev
-#       banner is restored by its own later commit, exactly as in a manual rebase)
+#      (a README.md-only conflict is auto-resolved in favour of AntiDev — the rewritten
+#       AntiDev README wins over upstream's, which is purely cosmetic divergence)
 #   6. optionally runs unit tests, pushes with --force-with-lease, and dispatches/waits
 #      for the APK Verify workflow on AntiDev
 #
@@ -153,8 +153,8 @@ while [ -d "$(git rev-parse --git-path rebase-merge)" ] || [ -d "$(git rev-parse
     [ "$iterations" -gt 20 ] && die "rebase looped unexpectedly — inspect with: git status (backup: $BACKUP_BRANCH)"
     UNMERGED="$(git diff --name-only --diff-filter=U)"
     if [ "$UNMERGED" = "README.md" ]; then
-        log "README.md conflict only — keeping upstream README (AntiDev banner returns in its own commit)"
-        git checkout --ours README.md
+        log "README.md conflict only — keeping AntiDev README (in favour of the fork's rewritten readme)"
+        git checkout --theirs README.md
         git add README.md
         GIT_EDITOR=true git rebase --continue || true
         continue
