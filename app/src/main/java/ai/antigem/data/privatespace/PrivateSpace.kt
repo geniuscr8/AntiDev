@@ -874,7 +874,7 @@ object PrivateSpace {
     // ---------------- backups ----------------
 
     fun suggestedBackupName(): String =
-        "AntiGem-Private-Space-" + java.text.SimpleDateFormat("yyyy-MM-dd-HHmm", java.util.Locale.US).format(java.util.Date()) + ".$BACKUP_EXTENSION"
+        "AntiDev-Private-Space-" + java.text.SimpleDateFormat("yyyy-MM-dd-HHmm", java.util.Locale.US).format(java.util.Date()) + ".$BACKUP_EXTENSION"
 
     /**
      * Writes an encrypted backup to [out]: the space as it is now, protected by the master password and the recovery

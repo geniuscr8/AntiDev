@@ -104,25 +104,25 @@ jobs:
       # R8 mapping of the arm64 APK, to decode its crash stack traces (retrace). The x86_64 build below
       # writes the same path, so copy it now.
       - name: Save arm64 R8 mapping
-        run: zip -j "output/AntiGem-${{ steps.version.outputs.tag }}-mapping.zip" app/build/outputs/mapping/release/mapping.txt
+        run: zip -j "output/AntiDev-${{ steps.version.outputs.tag }}-mapping.zip" app/build/outputs/mapping/release/mapping.txt
 
-      # AntiGem-v<version>-chroot.apk: the arm64 app with the Ubuntu chroot's Linux bridge (rooted phones). The normal
+      # AntiDev-v<version>-chroot.apk: the arm64 app with the Ubuntu chroot's Linux bridge (rooted phones). The normal
       # APK above leaves that bridge out and installs this one over itself from its chroot page; the chroot app's
       # updater downloads this file.
       - name: Build chroot Release APK
         run: ./scripts/build_all_apks.sh --release --chroot
 
       - name: Save chroot R8 mapping
-        run: zip -j "output/AntiGem-${{ steps.version.outputs.tag }}-chroot-mapping.zip" app/build/outputs/mapping/release/mapping.txt
+        run: zip -j "output/AntiDev-${{ steps.version.outputs.tag }}-chroot-mapping.zip" app/build/outputs/mapping/release/mapping.txt
 
-      # AntiGem-v<version>-x86_64.apk, for x86_64 devices (emulators, Intel/AMD Chromebooks), with the chroot's Linux
+      # AntiDev-v<version>-x86_64.apk, for x86_64 devices (emulators, Intel/AMD Chromebooks), with the chroot's Linux
       # bridge too; the x86_64 app's updater downloads this one. Its bridge links through the Android NDK's clang,
       # which the runner has (ANDROID_NDK_HOME).
       - name: Build x86_64 Release APK
         run: ./scripts/build_all_apks.sh --release --x86_64
 
       - name: Save x86_64 R8 mapping
-        run: zip -j "output/AntiGem-${{ steps.version.outputs.tag }}-x86_64-mapping.zip" app/build/outputs/mapping/release/mapping.txt
+        run: zip -j "output/AntiDev-${{ steps.version.outputs.tag }}-x86_64-mapping.zip" app/build/outputs/mapping/release/mapping.txt
 
       # AntiDev offline variants (arm64): rootfs bundled, and rootfs + agent binaries bundled.
       # The Gradle fetchOfflineRootfs/fetchOfflineAgents tasks download both payloads at build time.
@@ -130,13 +130,20 @@ jobs:
         run: ./scripts/build_all_apks.sh --release --offline=rootfs
 
       - name: Save offline-rootfs R8 mapping
-        run: zip -j "output/AntiGem-${{ steps.version.outputs.tag }}-offline-mapping.zip" app/build/outputs/mapping/release/mapping.txt
+        run: zip -j "output/AntiDev-${{ steps.version.outputs.tag }}-offline-mapping.zip" app/build/outputs/mapping/release/mapping.txt
 
       - name: Build full-offline Release APK
         run: ./scripts/build_all_apks.sh --release --offline=full
 
       - name: Save full-offline R8 mapping
-        run: zip -j "output/AntiGem-${{ steps.version.outputs.tag }}-full-offline-mapping.zip" app/build/outputs/mapping/release/mapping.txt
+        run: zip -j "output/AntiDev-${{ steps.version.outputs.tag }}-full-offline-mapping.zip" app/build/outputs/mapping/release/mapping.txt
+
+      # Transition: also publish each APK under its legacy AntiGem- name so builds from
+      # before the AntiDev rename (whose updater looks for AntiGem-v<version>*.apk) still update.
+      - name: Copy APKs under legacy AntiGem names
+        run: |
+          for f in output/AntiDev-*.apk; do cp "$f" "output/AntiGem-$(basename "$f" | sed 's/^AntiDev-//')"; done
+          ls -l output/*.apk
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
