@@ -55,7 +55,7 @@ type Provider struct {
 	SmallModel string `json:"small_model,omitempty"`
 	// AuthMode is "bearer" (default) or "x-api-key".
 	AuthMode string `json:"auth_mode,omitempty"`
-	// NeedsKey is false when the endpoint works anonymously, so an empty key is allowed.
+	// NeedsKey is true when the endpoint works anonymously (no key required), so an empty key is allowed; false means an API key is required.
 	NeedsKey bool `json:"needs_key,omitempty"`
 	// Headers are extra request headers (ANTHROPIC_CUSTOM_HEADERS); ExtraEnv is extra environment of the chat's process.
 	Headers  map[string]string `json:"headers,omitempty"`

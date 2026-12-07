@@ -69,7 +69,7 @@ internal fun DocScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item(key = "doc-header") {
+            item(key = L.doc.s001) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
@@ -81,7 +81,7 @@ internal fun DocScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Doc",
+                            text = L.doc.s002,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -92,7 +92,7 @@ internal fun DocScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "AntiDev is a modified fork of AntiGem. Original app © Santosh Kurmi (github.com/antigem/antigem), GPLv3.",
+                            text = L.doc.s003,
                             fontSize = 11.5.sp,
                             fontFamily = FontFamily.Monospace,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -105,8 +105,8 @@ internal fun DocScreen(
                 DocCard(entry, cardBg, cardBorder)
             }
 
-            if (tabs[tab].title == "Debugging") {
-                item(key = "doc-debug-links") {
+            if (tabs[tab].title == L.doc.s077) {
+                item(key = L.doc.s005) {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
@@ -115,18 +115,18 @@ internal fun DocScreen(
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(
-                                text = "Open the right tool",
+                                text = L.doc.s006,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Row {
-                                TextButton(onClick = { onNavigate(SettingsSection.TROUBLESHOOT) }) { Text("Troubleshoot") }
-                                TextButton(onClick = { onNavigate(SettingsSection.DIAGNOSTICS) }) { Text("Diagnostics") }
+                                TextButton(onClick = { onNavigate(SettingsSection.TROUBLESHOOT) }) { Text(L.doc.s007) }
+                                TextButton(onClick = { onNavigate(SettingsSection.DIAGNOSTICS) }) { Text(L.doc.s008) }
                             }
                             Row {
-                                TextButton(onClick = { onNavigate(SettingsSection.ABOUT) }) { Text("About") }
-                                TextButton(onClick = { onNavigate(SettingsSection.DATA_PROTECTION) }) { Text("Data Protection") }
+                                TextButton(onClick = { onNavigate(SettingsSection.ABOUT) }) { Text(L.doc.s009) }
+                                TextButton(onClick = { onNavigate(SettingsSection.DATA_PROTECTION) }) { Text(L.doc.s010) }
                             }
                         }
                     }
@@ -171,190 +171,190 @@ private fun DocCard(entry: DocEntry, cardBg: Color, cardBorder: BorderStroke) {
 
 private fun docTabs(): List<DocTab> = listOf(
     DocTab(
-        "Overview",
+        L.doc.s011,
         listOf(
             DocEntry(
-                "What this app is",
+                L.doc.s012,
                 listOf(
-                    "AntiGem is an AI coding workspace for Android: coding agents, a real Linux terminal, a code editor, and an agent-controlled browser in one app (package ai.antigem).",
-                    "This build is AntiDev, a modified fork. It keeps all upstream AntiGem features and adds the safety, provider, browser/editor and Telegram additions described in the Functions tab.",
-                    "Agents run locally on this phone by default; server/PC modes can be configured under Settings → Servers and Settings → Connect to PC."
+                    L.doc.s013,
+                    L.doc.s014,
+                    L.doc.s015
                 )
             ),
             DocEntry(
-                "The agents",
+                L.doc.s016,
                 listOf(
-                    "Antigravity (agy): Google's CLI inside the app's Linux environment.",
-                    "Claude Code: Anthropic's CLI over its stream-json protocol, one process per chat.",
-                    "OpenCode: open-source agent with 200+ providers, local models and free models.",
-                    "Codex: OpenAI's CLI over its app-server protocol.",
-                    "DeepSeek Harness (dsh, beta) and on-device local models are also supported."
+                    L.doc.s017,
+                    L.doc.s018,
+                    L.doc.s019,
+                    L.doc.s020,
+                    L.doc.s021
                 )
             ),
             DocEntry(
-                "Credits and license",
+                L.doc.s022,
                 listOf(
-                    "Original AntiGem created by Santosh Kurmi — upstream: https://github.com/antigem/antigem (default branch: standalone).",
-                    "Licensed under the GNU General Public License v3.0 (see the LICENSE file in the repository).",
-                    "AntiDev modifications are maintained at https://github.com/geniuscr8/AntiDev and are also GPLv3; upstream credit is kept in NOTICE and in this page."
+                    L.doc.s023,
+                    L.doc.s024,
+                    L.doc.s025
                 )
             )
         )
     ),
     DocTab(
-        "How to use",
+        L.doc.s026,
         listOf(
             DocEntry(
-                "First steps",
+                L.doc.s027,
                 listOf(
-                    "1. Open Settings → Agents and enable the agent you want (Antigravity, Claude Code, OpenCode, Codex, DSH or on-device).",
-                    "2. Sign in or add a provider/model: each agent page has its account, models and custom OpenAI/Anthropic-compatible endpoints.",
-                    "3. Create or open a project/folder, start a chat, describe the task, and approve tool calls when the agent asks.",
-                    "4. Watch work happen live: streaming replies, thinking blocks, diffs, command output and token usage appear as native chat cards."
+                    L.doc.s028,
+                    L.doc.s029,
+                    L.doc.s030,
+                    L.doc.s031
                 )
             ),
             DocEntry(
-                "Everyday workflow",
+                L.doc.s032,
                 listOf(
-                    "Chat is the control centre: ask, answer choice cards, and approve or deny commands and file edits.",
-                    "Use the Terminal page to run real Linux commands in the app's environment; the editor accessory row inserts symbols at the cursor.",
-                    "Use the Browser to preview what the agent built; if the page logs console errors, the toolbar badge counts them and Fix-with-AI sends them to the chat.",
-                    "Use Milestones/checkpoints and Backups before risky changes so you can go back (Settings → Project Checkpoints / Backups).",
-                    "Use Agent Memory (Settings → Agents → Agent Memory) to keep facts across chats, globally or per project, always-on or passive."
+                    L.doc.s033,
+                    L.doc.s034,
+                    L.doc.s035,
+                    L.doc.s036,
+                    L.doc.s037
                 )
             ),
             DocEntry(
-                "Settings map",
+                L.doc.s038,
                 listOf(
-                    "Servers: where agents run — this phone, Ubuntu chroot, or a remote server; also Connect to PC for VS Code agents.",
-                    "MCP / Skills & Plugins: built-in and custom MCP servers (browser, memory, Telegram, files and more) plus plugins.",
-                    "Commands: the auto-run/approval policy for shell commands; Data Protection: secret guard mode and daily request cap.",
-                    "Terminal, Themes, Language, Appearance, Pets and Home Screen control look, feel and shortcuts.",
-                    "Diagnostics and Troubleshoot help when something is wrong; About shows version, package and bridge status."
+                    L.doc.s039,
+                    L.doc.s040,
+                    L.doc.s041,
+                    L.doc.s042,
+                    L.doc.s043
                 )
             )
         )
     ),
     DocTab(
-        "Features",
+        L.doc.s044,
         listOf(
             DocEntry(
-                "Agents and chat",
+                L.doc.s045,
                 listOf(
-                    "Streaming replies with collapsible thinking, to-do lists, coloured diffs with line numbers, tool cards and cost/token breakdowns.",
-                    "Tool approvals, multiple-choice question cards, subagent progress and plan mode.",
-                    "Bring your own models: official subscriptions or any OpenAI/Anthropic-compatible endpoint, including free Kilo Gateway and Pollinations presets."
+                    L.doc.s046,
+                    L.doc.s047,
+                    L.doc.s048
                 )
             ),
             DocEntry(
-                "Workspace tools",
+                L.doc.s049,
                 listOf(
-                    "Real Linux terminal (Termux packages rewritten to run natively, no proot), code editor with tabs and syntax highlighting, and Git support.",
-                    "Built-in browser the agent can open, read, click and inspect, with console-log capture.",
-                    "Android development and APK analysis (REA), X11 desktop apps, and Termux:API commands handled by AntiGem itself or the Termux:API app.",
-                    "Network Interceptor for inspecting and replaying app traffic; mini-apps with their own console/screenshot tooling."
+                    L.doc.s050,
+                    L.doc.s051,
+                    L.doc.s052,
+                    L.doc.s053
                 )
             ),
             DocEntry(
-                "Assistants and extras",
+                L.doc.s054,
                 listOf(
-                    "Jarvis hands-free voice assistant with wake phrase, voice output and task announcements.",
-                    "Teams: multiple AI members with notifications and quiet hours.",
-                    "On-device local models, Ubuntu chroot on rooted phones, server mode for running on a VPS, and Connect-to-PC via the VS Code extension.",
-                    "Themes, community languages, pets, home-screen widgets, notes, STEM/diagram rendering and slash commands."
+                    L.doc.s055,
+                    L.doc.s056,
+                    L.doc.s057,
+                    L.doc.s058
                 )
             )
         )
     ),
     DocTab(
-        "Functions",
+        L.doc.s059,
         listOf(
             DocEntry(
-                "Safety guards (added in AntiDev)",
+                L.doc.s060,
                 listOf(
-                    "SecretGuard scans outgoing text for API keys/secrets. OFF sends untouched, WARN replaces them with [REDACTED:<kind>], BLOCK (default) stops the send. Placeholder values such as example/test values and environment-variable references are ignored.",
-                    "CommandPolicy classifies shell commands as ALLOW, NEEDS_CONFIRMATION (rm -rf, git reset --hard, force-push, sudo) or HARD_BLOCK (curl|sh, git filter-branch, rm -rf /), and the approval UI enforces it.",
-                    "Settings → Data Protection controls the guard mode and the daily request cap; the cap is enforced before a provider call is made."
+                    L.doc.s061,
+                    L.doc.s062,
+                    L.doc.s063
                 )
             ),
             DocEntry(
-                "Providers, metering and the daily cap",
+                L.doc.s064,
                 listOf(
-                    "FallbackRouter knows both provider kinds (openai and anthropic), rejects mixed-kind chains, and provides free defaults: Kilo Gateway and Pollinations for each stack.",
-                    "UsageStore meters accepted sends on-device (provider + prompt/reply size, 14-day retention). This is Scope A metering only: chats do not auto-fail-over to another provider mid-chat.",
-                    "needs_key lets a preset be used with an empty API key where the endpoint works anonymously; endpoints that require a key say so in the provider page.",
-                    "CodeGod Router (local): Settings → CodeGod Router documents the on-device gateway at 127.0.0.1:4000 with its control GUI at 127.0.0.1:4001 (see codegod-router/ and scripts/install-codegod-router-gui.sh in the repo)."
+                    L.doc.s065,
+                    L.doc.s066,
+                    L.doc.s067,
+                    L.doc.s068
                 )
             ),
             DocEntry(
-                "Browser and editor helpers",
+                L.doc.s069,
                 listOf(
-                    "Browser Fix-with-AI: the toolbar badge counts console ERROR messages; the menu item sends the page URL plus the last 10 errors to the active chat.",
-                    "Editor accessory row: quick-insert symbols { } ( ) [ ] ; : < > / quotes at the cursor, Tab for indentation, Esc to hide the keyboard.",
-                    "insertAtCursor goes through the editor's input connection, so undo/redo and selection behave normally."
+                    L.doc.s070,
+                    L.doc.s071,
+                    L.doc.s072
                 )
             ),
             DocEntry(
-                "Telegram and memory",
+                L.doc.s073,
                 listOf(
-                    "Telegram: save a BotFather token under Settings → Agents → Telegram, generate a 10-minute pairing code, then send /start <code> from your chat. Commands: /prompt <text>, /approve, /deny, /status.",
-                    "telegram_send_message (Telegram MCP, /telegram endpoint) lets agents send summaries and alerts to the paired chat.",
-                    "Memory MCP exposes memory_list/search/save/delete/context/sync/undo and chat-history tools with global/project scope and always/passive mode."
+                    L.doc.s074,
+                    L.doc.s075,
+                    L.doc.s076
                 )
             )
         )
     ),
     DocTab(
-        "Debugging",
+        L.doc.s077,
         listOf(
             DocEntry(
-                "Start here",
+                L.doc.s078,
                 listOf(
-                    "Settings → Troubleshoot runs the built-in checks (server, bridge, environment, accounts) and can copy or share a report with secrets hidden — send that report when asking for help.",
-                    "Settings → Diagnostics shows live connections, active streams and performance; the floating HUD overlays the same numbers while you work.",
-                    "Settings → About shows app version, package and whether the IDE bridge version matches the app."
+                    L.doc.s079,
+                    L.doc.s080,
+                    L.doc.s081
                 )
             ),
             DocEntry(
-                "Common problems",
+                L.doc.s082,
                 listOf(
-                    "Agent will not start: open Servers, confirm the local environment/server is online, then re-run Troubleshoot; restarting the server is offered there.",
-                    "Send blocked or redacted: a secret was detected. Remove the credential, or consciously choose WARN/OFF under Data Protection — never paste real keys into docs or issues.",
-                    "Command waits for confirmation or is blocked: that is CommandPolicy. ALLOW runs immediately, NEEDS_CONFIRMATION waits for you, HARD_BLOCK never runs by design.",
-                    "Daily cap reached: raise or clear the cap under Data Protection; the meter resets at day rollover.",
-                    "Provider errors: check the endpoint URL and kind (OpenAI vs Anthropic are not interchangeable), whether the preset needs a key, and the model id.",
-                    "Telegram ignores you: pairing is one-time and chat-specific — regenerate the code, send /start <code> from the exact chat, and confirm the bot token is saved."
+                    L.doc.s083,
+                    L.doc.s084,
+                    L.doc.s085,
+                    L.doc.s086,
+                    L.doc.s087,
+                    L.doc.s088
                 )
             ),
             DocEntry(
-                "Browser and build debugging",
+                L.doc.s089,
                 listOf(
-                    "Console errors in the built-in browser are counted in the toolbar; tap Fix-with-AI to send the URL and recent errors to the chat instead of copying them by hand.",
-                    "For mini-apps and web previews, the dev console/screenshot tools iterate faster than manual reloads.",
-                    "Building from source needs the Android SDK/NDK and Go for the bridge; the APK Verify workflow (.github/workflows/apk-verify.yml) builds a debug APK and runs unit tests on GitHub Actions."
+                    L.doc.s090,
+                    L.doc.s091,
+                    L.doc.s092
                 )
             )
         )
     ),
     DocTab(
-        "Updates & credits",
+        L.doc.s093,
         listOf(
             DocEntry(
-                "Following upstream without losing AntiDev changes",
+                L.doc.s094,
                 listOf(
-                    "Remotes: origin = this AntiDev fork (github.com/geniuscr8/AntiDev), upstream = the real repo (github.com/antigem/antigem, default branch standalone).",
-                    "Fetch first: git fetch upstream — this never touches your working tree.",
-                    "Keep AntiDev-only work on its own branch/commit series made from upstream, and rebase that branch onto upstream/standalone (or cherry-pick the fork commits onto a fresh branch from upstream/standalone). Resolve conflicts deliberately, favouring upstream behaviour unless a fork feature depends on the old code.",
-                    "After rebasing, run the unit tests / APK Verify workflow before pushing; use git push --force-with-lease for your own fork branch only, never on upstream.",
-                    "Small frequent updates beat one huge rebase: update weekly, and keep fork commits small and single-purpose so conflicts stay tiny."
+                    L.doc.s095,
+                    L.doc.s096,
+                    L.doc.s097,
+                    L.doc.s098,
+                    L.doc.s099
                 )
             ),
             DocEntry(
-                "Keeping credit intact",
+                L.doc.s100,
                 listOf(
-                    "Original AntiGem © Santosh Kurmi, https://github.com/antigem/antigem — copyright notice in README.md and the GPLv3 LICENSE file.",
-                    "AntiDev is a derivative work under GPLv3: keep LICENSE and NOTICE unchanged, keep upstream history (do not squash away authorship), and credit the original author in release notes.",
-                    "Third-party components keep their own licenses (see app/src/main/assets and the Go bridge modules)."
+                    L.doc.s101,
+                    L.doc.s102,
+                    L.doc.s103
                 )
             )
         )
