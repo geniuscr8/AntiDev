@@ -880,7 +880,7 @@ object LocalEnvironmentManager {
             // so its space counts as free there. A ZIP file or URL of unknown size is checked once it is here.
             val oldEnvBytes = if (prefixDir.exists()) calculateDirectorySize(prefixDir) else 0L
             val expectedArchive = when (source) {
-                is BootstrapSource.Auto -> HARDCODED_ROOTFS_SIZE_BYTES
+                is BootstrapSource.Auto -> if (ai.antigem.BuildConfig.FULL_OFFLINE) 2_000_000_000L else HARDCODED_ROOTFS_SIZE_BYTES
                 is BootstrapSource.BaseMinimum -> 35 * 1024 * 1024L
                 else -> 0L
             }
@@ -918,7 +918,20 @@ object LocalEnvironmentManager {
                     )
                     updateInstallNotification(appContext, L.local.environmentManager.downloadingTitleprefix(titlePrefix), L.local.environmentManager.connecting, -1)
 
+                    // AntiDev offline variants: the rootfs zip rides inside the APK (assets/offline/rootfs.zip),
+                    // verified the same way as a download; any problem falls back to the network below.
+                    var bundledUsed = false
+                    if (ai.antigem.BuildConfig.OFFLINE_MODE.isNotBlank()) {
+                        bundledUsed = tryCopyBundledRootfs(appContext, tempZipFile)
+                        if (bundledUsed) {
+                            finalDownloadedSize = tempZipFile.length()
+                            downloadSucceeded = true
+                            log("Bundled offline rootfs used: ${finalDownloadedSize} bytes")
+                        }
+                    }
+
                     try {
+                        if (!bundledUsed) {
                         val request = Request.Builder()
                             .url(targetUrl)
                             .header("User-Agent", "GeminiApp-LocalTerminal/${Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64"}")
@@ -997,6 +1010,7 @@ object LocalEnvironmentManager {
                                 _installerState.value = LocalInstallerState.Error(errorMessage = errorMsg, canRetry = true)
                                 return@withContext false
                             }
+                        }
                         }
                     } catch (e: Exception) {
                         Log.w(TAG, "Download attempt failed from $targetUrl: ${e.message}")
@@ -1733,6 +1747,11 @@ object LocalEnvironmentManager {
                 return@withContext false
             }
 
+            // Full-offline builds: drop the bundled agent binaries into the new home dir before first use
+            if (ai.antigem.BuildConfig.FULL_OFFLINE) {
+                extractBundledAgents(appContext, homeDir)
+            }
+
             // Save installation state in preferences; the environment just installed becomes the phone's runtime
             // (an Ubuntu chroot stays installed and can be chosen again in Settings → Where agents run).
             // Coming from the chroot: its bridge outlives the app, so it is stopped (and its terminals closed) first
@@ -1831,6 +1850,76 @@ object LocalEnvironmentManager {
         } catch (e: Exception) {
             Log.w(TAG, "Archive integrity error: ${e.message}", e)
             false
+        }
+    }
+
+    /** Copies the bundled offline rootfs asset (assets/offline/rootfs.zip) to [dest]; true when present and verified. */
+    private fun tryCopyBundledRootfs(appContext: Context, dest: File): Boolean {
+        return try {
+            appContext.assets.open("offline/rootfs.zip").use { input ->
+                FileOutputStream(dest).use { out -> input.copyTo(out) }
+            }
+            if (dest.length() < MIN_BOOTSTRAP_SIZE_BYTES) {
+                dest.delete()
+                return false
+            }
+            val md = java.security.MessageDigest.getInstance("SHA-256")
+            dest.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                var read: Int
+                while (input.read(buffer).also { read = it } != -1) md.update(buffer, 0, read)
+            }
+            val got = md.digest().joinToString("") { "%02x".format(it) }
+            if (!got.equals(HARDCODED_ROOTFS_SHA256, ignoreCase = true)) {
+                log("Bundled rootfs sha256 mismatch: $got")
+                dest.delete()
+                return false
+            }
+            if (!validateArchiveIntegrity(dest)) {
+                dest.delete()
+                return false
+            }
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "No bundled offline rootfs (${e.message}) — falling back to download")
+            dest.delete()
+            false
+        }
+    }
+
+    /** Full-offline builds: unpacks the bundled agent binaries (assets/offline/agents.tar.gz) into the home dir. Best-effort. */
+    private fun extractBundledAgents(appContext: Context, homeDir: File) {
+        try {
+            val homeCanon = homeDir.canonicalPath
+            var count = 0
+            appContext.assets.open("offline/agents.tar.gz").use { raw ->
+                TarArchiveInputStream(GzipCompressorInputStream(BufferedInputStream(raw))).use { tarIn ->
+                    var entry = tarIn.nextEntry
+                    while (entry != null) {
+                        val clean = entry.name.removePrefix("./").removePrefix("/")
+                        if (clean.isNotEmpty()) {
+                            val target = File(homeDir, clean)
+                            if (target.canonicalPath.startsWith(homeCanon + File.separator)) {
+                                if (entry.isDirectory) {
+                                    target.mkdirs()
+                                } else {
+                                    target.parentFile?.mkdirs()
+                                    if (target.exists()) target.delete()
+                                    FileOutputStream(target).use { tarIn.copyTo(it) }
+                                    // owner-execute bit from the tar entry mode
+                                    if ((entry.mode and 64) != 0) target.setExecutable(true, false)
+                                }
+                                count++
+                            }
+                        }
+                        entry = tarIn.nextEntry
+                    }
+                }
+            }
+            log("Bundled offline agents unpacked: $count entries")
+        } catch (e: Exception) {
+            Log.w(TAG, "Bundled agents unpack failed: ${e.message}")
+            log("⚠ Bundled agents could not be unpacked (they can still install online): ${e.message}")
         }
     }
 

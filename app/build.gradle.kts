@@ -126,6 +126,12 @@ fun hasChroot(buildType: String): Boolean = isX86 || when (chrootProp) {
     "false" -> false
     else -> buildType == "debug"
 }
+// AntiDev offline variants: -Poffline=rootfs bundles the pinned rootfs zip (scripts/offline-rootfs.json)
+// into the APK so first launch needs no network; -Poffline=full additionally bundles agent binaries
+// (scripts/fetch_offline_agents.sh) unpacked into the home dir after the rootfs install. Absent = online build.
+val offlineProp = (findProperty("offline") as String?)?.trim()?.lowercase()?.ifEmpty { null }
+require(offlineProp == null || offlineProp == "rootfs" || offlineProp == "full") { "-Poffline must be rootfs or full" }
+require(offlineProp == null || targetAbi == "arm64") { "offline variants are arm64-only for now" }
 // The Network Interceptor engine (../netcap, Go, ~7.5 MB) is downloaded by the app the first time it is used, so most
 // users never carry it. netcap/release.json has its version; the release workflow (scripts/netcap_release/netcap_release.sh
 // ci) publishes netcap-v<version> when it's new and writes the SHA-256 of the published files into the file before the
@@ -137,7 +143,8 @@ require(netcapProp == null || netcapProp == "bundle" || netcapProp == "download"
 fun bundlesNetcap(buildType: String): Boolean = when (netcapProp) {
     "bundle" -> true
     "download" -> false
-    else -> buildType == "debug"
+    // AntiDev offline variants must work with no network at all, engine included
+    else -> buildType == "debug" || offlineProp != null
 }
 val netcapPin: Map<*, *> = rootProject.file("netcap/release.json").let { f ->
     if (!f.exists()) throw GradleException("netcap/release.json is missing (the engine's pinned version)")
@@ -152,9 +159,14 @@ val netcapSize = (netcapAsset?.get("size") as? Number)?.toLong() ?: 0L
 val netcapUrl = "https://github.com/antigem/antigem/releases/download/netcap-v$netcapVersion/netcap-$netcapVersion-android-$netcapArch.xz"
 
 // the APK's name suffix in a release: the in-app updater downloads the file of its own kind
-val apkSuffix = when {
+val apkBaseSuffix = when {
     isX86 -> "-x86_64"
     chrootProp == "true" -> "-chroot"
+    else -> ""
+}
+val apkSuffix = apkBaseSuffix + when (offlineProp) {
+    "rootfs" -> "-offline"
+    "full" -> "-full-offline"
     else -> ""
 }
 
@@ -203,6 +215,9 @@ android {
         buildConfigField("long", "NETCAP_SIZE", "${netcapSize}L")
         // a beta build (version.json's beta is newer than its stable release): its updater follows the betas too
         buildConfigField("boolean", "IS_BETA", "$isBetaBuild")
+        // AntiDev offline variant bundled into this APK ("" online, "rootfs", or "full")
+        buildConfigField("String", "OFFLINE_MODE", "\"${offlineProp ?: ""}\"")
+        buildConfigField("boolean", "FULL_OFFLINE", "${offlineProp == "full"}")
     }
 
     // the glibc runtime of this build's CPU (assets/glibc-min-<abi>.tar.xz)
@@ -549,6 +564,56 @@ tasks.configureEach {
   if ((name == "preReleaseBuild" && !bundlesNetcap("release")) || (name == "preDebugBuild" && !bundlesNetcap("debug"))) {
     dependsOn(checkNetcapPin)
   }
+}
+
+// AntiDev offline variants: fetch the pinned rootfs zip (scripts/offline-rootfs.json) into generated
+// assets (assets/offline/rootfs.zip) for -Poffline=rootfs/full, plus agent binaries for -Poffline=full.
+val offlineAssetsDir = layout.buildDirectory.dir("generated/offlineAssets")
+val fetchOfflineRootfs = tasks.register("fetchOfflineRootfs") {
+    onlyIf { offlineProp != null }
+    val dest = offlineAssetsDir.get().file("offline/rootfs.zip").asFile
+    outputs.file(dest)
+    doLast {
+        val pin = StrictJson.parse(rootProject.file("scripts/offline-rootfs.json").readText()) as Map<*, *>
+        val byAbi = pin[targetAbi] as Map<*, *>
+        val expectedSha = byAbi["sha256"] as String
+        fun sha256Of(f: File): String {
+            val md = java.security.MessageDigest.getInstance("SHA-256")
+            f.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                var read: Int
+                while (input.read(buffer).also { read = it } != -1) md.update(buffer, 0, read)
+            }
+            return md.digest().joinToString("") { "%02x".format(it) }
+        }
+        dest.parentFile.mkdirs()
+        if (!dest.exists() || sha256Of(dest) != expectedSha) {
+            val url = byAbi["url"] as String
+            val tmp = File(dest.parentFile, "rootfs.zip.download")
+            logger.lifecycle("fetchOfflineRootfs: downloading $url")
+            java.net.URL(url).openStream().use { input -> java.io.FileOutputStream(tmp).use { out -> input.copyTo(out) } }
+            check(sha256Of(tmp) == expectedSha) { "offline rootfs sha256 mismatch (expected $expectedSha)" }
+            if (!tmp.renameTo(dest)) {
+                tmp.copyTo(dest, overwrite = true)
+                tmp.delete()
+            }
+            logger.lifecycle("fetchOfflineRootfs: downloaded and verified (${dest.length()} bytes)")
+        } else {
+            logger.lifecycle("fetchOfflineRootfs: cached rootfs already present and verified")
+        }
+    }
+}
+val fetchOfflineAgents = tasks.register<Exec>("fetchOfflineAgents") {
+    onlyIf { offlineProp == "full" }
+    val dest = offlineAssetsDir.get().file("offline/agents.tar.gz").asFile
+    outputs.file(dest)
+    doFirst { dest.parentFile.mkdirs() }
+    commandLine("bash", rootProject.file("scripts/fetch_offline_agents.sh").absolutePath, dest.absolutePath)
+}
+if (offlineProp != null) {
+    android.sourceSets.getByName("main").assets.srcDir(offlineAssetsDir.get().asFile)
+    tasks.named("preBuild") { dependsOn(fetchOfflineRootfs) }
+    if (offlineProp == "full") tasks.named("preBuild") { dependsOn(fetchOfflineAgents) }
 }
 
 // Builds before the download wrote the engine into src/main/assets/bin, where every build would package it: removed.

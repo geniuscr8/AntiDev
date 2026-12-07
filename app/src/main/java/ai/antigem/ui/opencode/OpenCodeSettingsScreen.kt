@@ -480,6 +480,32 @@ fun OpenCodeSettingsScreen(
                 ) {
                     Text("+ Pollinations (Anthropic)")
                 }
+                OutlinedButton(
+                    onClick = {
+                        editing = OpenCodeCustomProvider(
+                            name = "CodeGod Router (local)",
+                            kind = "openai",
+                            base_url = "http://127.0.0.1:4000/v1",
+                            models = listOf(OpenCodeCustomModel(id = "codegod-auto", name = "CodeGod Auto"))
+                        )
+                    },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("+ CodeGod Router (local)")
+                }
+                OutlinedButton(
+                    onClick = {
+                        editing = OpenCodeCustomProvider(
+                            name = "CodeGod Router (local, Anthropic)",
+                            kind = "anthropic",
+                            base_url = "http://127.0.0.1:4000/v1",
+                            models = listOf(OpenCodeCustomModel(id = "codegod-auto", name = "CodeGod Auto"))
+                        )
+                    },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("+ CodeGod Router (Anthropic)")
+                }
             }
         }
         if (page == OpenCodeSettingsPage.MCP) OpenCodeMcpPage(backend, onOpenRea, onOpenReaGroups)

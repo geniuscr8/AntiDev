@@ -124,6 +124,20 @@ jobs:
       - name: Save x86_64 R8 mapping
         run: zip -j "output/AntiGem-${{ steps.version.outputs.tag }}-x86_64-mapping.zip" app/build/outputs/mapping/release/mapping.txt
 
+      # AntiDev offline variants (arm64): rootfs bundled, and rootfs + agent binaries bundled.
+      # The Gradle fetchOfflineRootfs/fetchOfflineAgents tasks download both payloads at build time.
+      - name: Build offline-rootfs Release APK
+        run: ./scripts/build_all_apks.sh --release --offline=rootfs
+
+      - name: Save offline-rootfs R8 mapping
+        run: zip -j "output/AntiGem-${{ steps.version.outputs.tag }}-offline-mapping.zip" app/build/outputs/mapping/release/mapping.txt
+
+      - name: Build full-offline Release APK
+        run: ./scripts/build_all_apks.sh --release --offline=full
+
+      - name: Save full-offline R8 mapping
+        run: zip -j "output/AntiGem-${{ steps.version.outputs.tag }}-full-offline-mapping.zip" app/build/outputs/mapping/release/mapping.txt
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
