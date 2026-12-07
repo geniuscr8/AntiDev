@@ -14,6 +14,10 @@ permissions:
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
+    env:
+      # AntiDev signing (preferred when present); without it Gradle falls back to app/release.jks below.
+      ANTIDEV_KEYSTORE_PASSWORD: ${{ secrets.ANTIDEV_KEYSTORE_PASSWORD }}
+      ANTIDEV_KEY_PASSWORD: ${{ secrets.ANTIDEV_KEY_PASSWORD }}
 
     steps:
       - name: Checkout Code
@@ -76,13 +80,19 @@ jobs:
 
       - name: Restore Keystore from Secret
         env:
+          ANTIDEV_KEYSTORE_BASE64: ${{ secrets.ANTIDEV_KEYSTORE_BASE64 }}
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
-          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
-            echo "Error: RELEASE_KEYSTORE_BASE64 secret is missing in GitHub repository settings."
+          if [ -n "$ANTIDEV_KEYSTORE_BASE64" ]; then
+            echo "$ANTIDEV_KEYSTORE_BASE64" | base64 -d > app/antidev.jks
+            echo "AntiDev signing keystore restored."
+          elif [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > app/release.jks
+            echo "Legacy release keystore restored."
+          else
+            echo "Error: no signing keystore secret (ANTIDEV_KEYSTORE_BASE64 / RELEASE_KEYSTORE_BASE64) in GitHub repository settings."
             exit 1
           fi
-          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > app/release.jks
 
       - name: Build Release APKs
         run: |

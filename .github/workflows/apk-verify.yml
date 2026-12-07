@@ -19,6 +19,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      # AntiDev signing: when the secrets exist, debug APKs are signed with the AntiDev keystore
+      # (consistent signature across builds); otherwise Gradle falls back to the default debug key.
+      ANTIDEV_KEYSTORE_PASSWORD: ${{ secrets.ANTIDEV_KEYSTORE_PASSWORD }}
+      ANTIDEV_KEY_PASSWORD: ${{ secrets.ANTIDEV_KEY_PASSWORD }}
 
     steps:
       - name: Checkout Code
@@ -43,6 +48,17 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Restore AntiDev signing keystore (optional)
+        env:
+          ANTIDEV_KEYSTORE_BASE64: ${{ secrets.ANTIDEV_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ANTIDEV_KEYSTORE_BASE64" ]; then
+            echo "$ANTIDEV_KEYSTORE_BASE64" | base64 -d > app/antidev.jks
+            echo "AntiDev keystore restored — APKs will carry the consistent AntiDev signature"
+          else
+            echo "No AntiDev keystore secret configured — using the default debug signing"
+          fi
+
       - name: Unit tests
         id: tests
         continue-on-error: true
@@ -59,7 +75,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: antigem-debug-${{ github.sha }}
+          name: antidev-debug-${{ github.sha }}
           path: output/
           if-no-files-found: warn
 

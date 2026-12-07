@@ -109,6 +109,13 @@ fun TelegramSettingsScreen(onClose: () -> Unit) {
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            if (state.configured) {
+                                Text(
+                                    if (state.polling) L.telegram.settings.pollingOn else L.telegram.settings.pollingOff,
+                                    fontSize = 12.5.sp,
+                                    color = muted
+                                )
+                            }
                         }
                     }
 
@@ -185,6 +192,23 @@ fun TelegramSettingsScreen(onClose: () -> Unit) {
                                         onClick = { TelegramManager.unpair() },
                                         shape = RoundedCornerShape(12.dp)
                                     ) { Text(L.telegram.settings.unpair) }
+                                }
+                            }
+                            if (state.pairedChatId != null) {
+                                Spacer(Modifier.height(10.dp))
+                                OutlinedButton(
+                                    onClick = {
+                                        scope.launch {
+                                            TelegramManager.sendMessage("AntiDev Telegram test message ✓")
+                                                .onSuccess { result = L.telegram.settings.testSent }
+                                                .onFailure { result = "${L.telegram.settings.testFailed} (${it.message ?: "error"})" }
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp)
+                                ) { Text(L.telegram.settings.sendTest) }
+                                result?.let {
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(it, fontSize = 12.5.sp, color = muted)
                                 }
                             }
                             pairingCode?.let { code ->
