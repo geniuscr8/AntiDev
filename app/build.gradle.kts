@@ -580,7 +580,9 @@ val offlineRootfsPin: Map<*, *>? = if (offlineProp != null) {
 } else null
 val offlineRootfsDest = offlineAssetsDir.get().file("offline/rootfs.zip").asFile
 val fetchOfflineRootfs = tasks.register("fetchOfflineRootfs") {
-    onlyIf { offlineProp != null }
+    // No onlyIf with a script lambda here: it captures the script object, which the
+    // configuration cache cannot serialize. Inclusion in the graph is decided by the
+    // conditional preBuild wiring below instead.
     val dest = offlineRootfsDest
     val expectedSha = offlineRootfsPin?.get("sha256") as String
     val url = offlineRootfsPin?.get("url") as String
@@ -619,7 +621,6 @@ val fetchOfflineRootfs = tasks.register("fetchOfflineRootfs") {
     }
 }
 val fetchOfflineAgents = tasks.register<Exec>("fetchOfflineAgents") {
-    onlyIf { offlineProp == "full" }
     val dest = offlineAssetsDir.get().file("offline/agents.tar.gz").asFile
     outputs.file(dest)
     doFirst { dest.parentFile.mkdirs() }
