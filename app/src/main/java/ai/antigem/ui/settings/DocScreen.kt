@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.antigem.BuildConfig
+import ai.antigem.i18n.L
 
 private data class DocEntry(val heading: String, val bullets: List<String>)
 
