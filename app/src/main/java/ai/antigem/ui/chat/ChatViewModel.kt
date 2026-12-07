@@ -35,6 +35,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import ai.antigem.data.agent.opencode.a
+import ai.antigem.data.agent.opencode.o
+import ai.antigem.data.agent.opencode.str
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
 import android.util.Log
@@ -127,7 +130,52 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                     pending.requestId
                 )
             }
-        isOpenCodeActive || isCodexActive || isDshActive || isLocalActive -> null
+        isOpenCodeActive -> openCodeBackend.pendingPermissions.value.mapNotNull { perm ->
+            // approveTool resolves by the transcript tool-call id; permissions without one can't be answered that way
+            val toolId = perm.toolCallId?.let { ai.antigem.data.agent.opencode.OpenCodeTranscript.safeId(it) }
+                ?: return@mapNotNull null
+            val command = perm.metadata.str("command")
+                ?: perm.metadata.o("input")?.str("command")
+                ?: perm.resources.joinToString(" ")
+            PendingToolApproval(
+                ai.antigem.domain.model.ToolCall(
+                    id = toolId,
+                    name = perm.action.ifBlank { "permission" },
+                    command = command
+                ),
+                perm.id
+            )
+        }
+        isCodexActive -> codexBackend.pendingApprovals.value.map { p ->
+            val command = p.params.str("command")
+                ?: p.params.a("command")?.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }?.joinToString(" ")
+                ?: p.params.o("item")?.str("command")
+                ?: ""
+            PendingToolApproval(
+                ai.antigem.domain.model.ToolCall(
+                    id = p.itemId?.let { ai.antigem.data.agent.codex.CodexTranscript.safeId(it) } ?: p.key,
+                    name = p.method,
+                    command = command
+                ),
+                p.key
+            )
+        }
+        isDshActive -> dshBackend.pendingApprovals.value.map { p ->
+            val command = p.params.str("command")
+                ?: p.params.o("toolCall")?.str("command")
+                ?: p.reason
+                ?: ""
+            PendingToolApproval(
+                ai.antigem.domain.model.ToolCall(
+                    id = p.callId?.let { ai.antigem.data.agent.dsh.DshTranscript.safeId(it) }
+                        ?: ai.antigem.data.agent.dsh.DshChatBackend.approvalToolId(p.key),
+                    name = p.toolName.ifBlank { p.method },
+                    command = command
+                ),
+                p.key
+            )
+        }
+        isLocalActive -> null
         else -> agyBackend.pendingApprovals.value
     }
 

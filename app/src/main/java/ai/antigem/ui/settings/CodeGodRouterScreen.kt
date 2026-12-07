@@ -56,13 +56,13 @@ internal fun CodeGodRouterScreen(cardBg: Color, cardBorder: BorderStroke) {
         ) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "CodeGod Router",
+                    text = L.router.s001,
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Local AI gateway on this phone: the router API serves models to AntiDev, and the control GUI manages providers and health.",
+                    text = L.router.s002,
                     fontSize = 12.5.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -86,51 +86,51 @@ internal fun CodeGodRouterScreen(cardBg: Color, cardBorder: BorderStroke) {
                             }.onFailure {
                                 Toast.makeText(
                                     context,
-                                    "No browser found — is the GUI running? Start it with: codegod-gui",
+                                    L.router.s003,
                                     Toast.LENGTH_LONG
                                 ).show()
                             }
                         },
                         shape = RoundedCornerShape(12.dp)
-                    ) { Text("Open GUI") }
+                    ) { Text(L.router.s004) }
                     OutlinedButton(
                         onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            clipboard?.setPrimaryClip(ClipData.newPlainText("CodeGod Router API", CODEGOD_ROUTER_BASE_URL))
-                            Toast.makeText(context, "Router base URL copied", Toast.LENGTH_SHORT).show()
+                            clipboard?.setPrimaryClip(ClipData.newPlainText(L.router.s005, CODEGOD_ROUTER_BASE_URL))
+                            Toast.makeText(context, L.router.s006, Toast.LENGTH_SHORT).show()
                         },
                         shape = RoundedCornerShape(12.dp)
-                    ) { Text("Copy router URL") }
+                    ) { Text(L.router.s007) }
                 }
             }
         }
 
         RouterCard(
-            "Install the GUI",
+            L.router.s008,
             listOf(
-                "Requires an existing CODEGOD V3 router install (~/.codegod-router with router.mjs and .env).",
-                "Run scripts/install-codegod-router-gui.sh in the AntiDev repo — it installs codegod-router/gui.mjs, backs up the old GUI, and starts it.",
-                "Then launch it any time with: codegod-gui"
+                L.router.s009,
+                L.router.s010,
+                L.router.s011
             ),
             cardBg, cardBorder
         )
 
         RouterCard(
-            "Use the router from AntiDev",
+            L.router.s012,
             listOf(
                 "Add a custom OpenAI-compatible provider (Settings → OpenCode/Codex/Claude providers) with base URL $CODEGOD_ROUTER_BASE_URL.",
-                "Use LOCAL_API_KEY from ~/.codegod-router/.env as the API key.",
-                "Models come from the router's /v1/models endpoint; health and usage show in the control GUI."
+                L.router.s013,
+                L.router.s014
             ),
             cardBg, cardBorder
         )
 
         RouterCard(
-            "Security",
+            L.router.s015,
             listOf(
-                "Both the router and the GUI bind to 127.0.0.1 only — they are never reachable from the network.",
-                "The GUI management API requires LOCAL_API_KEY; stored provider credentials live in gui-config.json (0600) and only a key hint is ever displayed.",
-                "Custom providers registered in the GUI are vault records — they join the production routing pool only when the router engine is integrated with them."
+                L.router.s016,
+                L.router.s017,
+                L.router.s018
             ),
             cardBg, cardBorder
         )
