@@ -11,13 +11,22 @@ Both bind to **127.0.0.1 only** — nothing is exposed to the network.
 
 ## Install / upgrade the GUI
 
-The GUI (`gui.mjs`, in this folder) is installed into an existing CODEGOD V3
-installation (`~/.codegod-router/router.mjs` + `.env`):
+The GUI (`gui.mjs`, in this folder) is installed into
+`~/.codegod-router/`:
 
 ```bash
-scripts/install-codegod-router-gui.sh
+scripts/install-codegod-router-gui.sh            # fresh install + GUI
+scripts/install-codegod-router-gui.sh --upgrade-router   # also replace router.mjs
 codegod-gui   # launcher: starts the GUI if needed and opens http://127.0.0.1:4001
 ```
+
+On a fresh machine the installer also installs `router.mjs` (this folder)
+and generates `~/.codegod-router/.env` with a random `LOCAL_API_KEY`
+(mode `0600`); existing files are never overwritten unless
+`--upgrade-router` is passed. **AntiDev integration:** the router hot-loads
+providers registered in the GUI vault (`gui-config.json`) into its routing
+pools — OpenAI-protocol entries join `/v1/chat/completions` routing and
+Anthropic-protocol entries join `/v1/messages`, with no restart needed.
 
 The installer backs up any previous `gui.mjs`, keeps `gui-config.json`
 (the custom-provider vault) at mode `0600`, syntax-checks with
@@ -32,8 +41,9 @@ a custom OpenAI-compatible provider with base URL
 Notes:
 
 - Custom providers registered in the GUI are stored in `gui-config.json`
-  (0600, only a key hint is ever shown). They enter the production routing
-  pool only when the router's routing engine is explicitly integrated with
-  them — see the callouts in the GUI itself.
+  (0600, only a key hint is ever shown) and are hot-loaded into the routing
+  pools by `router.mjs` (AntiDev integration): enabled OpenAI-protocol
+  entries serve `/v1/chat/completions` under their configured model, and
+  Anthropic-protocol entries serve `/v1/messages`.
 - Logs: `~/.codegod-router/logs/gui.log`. Old GUIs are kept in
   `~/.codegod-router/backups/`.
