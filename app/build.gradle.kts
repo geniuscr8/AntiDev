@@ -1,4 +1,7 @@
 import java.io.File
+import java.io.FileOutputStream
+import java.net.URL
+import java.security.MessageDigest
 import java.util.Properties
 
 // ---------------------------------------------------------------------------------------------------- version.json
@@ -578,7 +581,7 @@ val fetchOfflineRootfs = tasks.register("fetchOfflineRootfs") {
         val byAbi = pin[targetAbi] as Map<*, *>
         val expectedSha = byAbi["sha256"] as String
         fun sha256Of(f: File): String {
-            val md = java.security.MessageDigest.getInstance("SHA-256")
+            val md = MessageDigest.getInstance("SHA-256")
             f.inputStream().use { input ->
                 val buffer = ByteArray(64 * 1024)
                 var read: Int
@@ -591,7 +594,7 @@ val fetchOfflineRootfs = tasks.register("fetchOfflineRootfs") {
             val url = byAbi["url"] as String
             val tmp = File(dest.parentFile, "rootfs.zip.download")
             logger.lifecycle("fetchOfflineRootfs: downloading $url")
-            java.net.URL(url).openStream().use { input -> java.io.FileOutputStream(tmp).use { out -> input.copyTo(out) } }
+            URL(url).openStream().use { input -> FileOutputStream(tmp).use { out -> input.copyTo(out) } }
             check(sha256Of(tmp) == expectedSha) { "offline rootfs sha256 mismatch (expected $expectedSha)" }
             if (!tmp.renameTo(dest)) {
                 tmp.copyTo(dest, overwrite = true)
