@@ -191,7 +191,9 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     CHANGELOG({ L.settings.dialog.whatsNew }, { L.settings.dialog.everyAntigemVersionAndWhatChanged }),
     ABOUT({ L.settings.dialog.aboutInfo }, { L.settings.dialog.appVersionPackageDetailsAndBridge }),
     /** The in-app guide (Settings → Doc): how to use the app, features, functions, debugging and credits. */
-    DOCS({ "Doc" }, { "How to use, features, functions and debugging" });
+    DOCS({ "Doc" }, { "How to use, features, functions and debugging" }),
+    /** The local CodeGod Router (127.0.0.1:4000 API + 127.0.0.1:4001 control GUI), AntiDev addition. */
+    CODEGOD_ROUTER({ "CodeGod Router" }, { "Local router API at 127.0.0.1:4000 and its control GUI" });
     val title: String get() = titleText()
     val subtitle: String get() = subtitleText()
 
@@ -1122,6 +1124,10 @@ fun SettingsDialog(
                         cardBorder = cardBorder,
                         onNavigate = { currentSection = it }
                     )
+                    SettingsSection.CODEGOD_ROUTER -> CodeGodRouterScreen(
+                        cardBg = cardBg,
+                        cardBorder = cardBorder
+                    )
                 }
             }
         }
@@ -1348,6 +1354,7 @@ private fun MainSettingsMenu(
                 row(SettingsSection.UPDATES, Icons.Outlined.SystemUpdateAlt, c.info),
                 row(SettingsSection.TROUBLESHOOT, Icons.Outlined.HealthAndSafety, c.warning),
                 row(SettingsSection.DOCS, Icons.Outlined.MenuBook, c.info),
+                row(SettingsSection.CODEGOD_ROUTER, Icons.Outlined.Hub, c.accentTeal),
                 row(SettingsSection.ABOUT, Icons.Outlined.Info, c.accentAlt, "v${BuildConfig.VERSION_NAME}")
             )
         )
@@ -9553,7 +9560,7 @@ private fun AboutSubScreen(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "AntiGem",
+                    text = "AntiDev",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface

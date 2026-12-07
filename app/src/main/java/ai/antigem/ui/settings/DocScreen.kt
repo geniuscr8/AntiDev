@@ -87,7 +87,7 @@ internal fun DocScreen(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "AntiGem v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) — how to use the app, what every feature does, and how to debug problems.",
+                            text = "AntiDev v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}) — how to use the app, what every feature does, and how to debug problems.",
                             fontSize = 12.5.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -282,7 +282,8 @@ private fun docTabs(): List<DocTab> = listOf(
                 listOf(
                     "FallbackRouter knows both provider kinds (openai and anthropic), rejects mixed-kind chains, and provides free defaults: Kilo Gateway and Pollinations for each stack.",
                     "UsageStore meters accepted sends on-device (provider + prompt/reply size, 14-day retention). This is Scope A metering only: chats do not auto-fail-over to another provider mid-chat.",
-                    "needs_key lets a preset be used with an empty API key where the endpoint works anonymously; endpoints that require a key say so in the provider page."
+                    "needs_key lets a preset be used with an empty API key where the endpoint works anonymously; endpoints that require a key say so in the provider page.",
+                    "CodeGod Router (local): Settings → CodeGod Router documents the on-device gateway at 127.0.0.1:4000 with its control GUI at 127.0.0.1:4001 (see codegod-router/ and scripts/install-codegod-router-gui.sh in the repo)."
                 )
             ),
             DocEntry(

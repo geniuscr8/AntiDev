@@ -133,7 +133,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun telegramApprovePending(): String {
         val pending = telegramPendingForActive()
-            ?: return "Approving from Telegram is not available for this agent yet — open AntiGem to review."
+            ?: return "Approving from Telegram is not available for this agent yet — open AntiDev to review."
         if (pending.isEmpty()) return "Nothing is waiting for approval."
         val allowed = pending.count { commandPolicy.evaluate(it.toolCall.command).decision == CommandPolicy.Decision.ALLOW }
         approveAllPendingTools(pending)
@@ -142,7 +142,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun telegramDenyPending(): String {
         val pending = telegramPendingForActive()
-            ?: return "Denying from Telegram is not available for this agent yet — open AntiGem to review."
+            ?: return "Denying from Telegram is not available for this agent yet — open AntiDev to review."
         if (pending.isEmpty()) return "Nothing is waiting for approval."
         rejectAllPendingTools(pending, "Denied from Telegram")
         return "Denied ${pending.size} pending tool(s)."
