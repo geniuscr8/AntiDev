@@ -572,30 +572,42 @@ tasks.configureEach {
 // AntiDev offline variants: fetch the pinned rootfs zip (scripts/offline-rootfs.json) into generated
 // assets (assets/offline/rootfs.zip) for -Poffline=rootfs/full, plus agent binaries for -Poffline=full.
 val offlineAssetsDir = layout.buildDirectory.dir("generated/offlineAssets")
+// Pinned rootfs URL/checksum for this ABI, extracted at configuration time as plain strings
+// (the fetch task below must stay configuration-cache serializable: no parser objects or
+// script-local functions captured in its action).
+val offlineRootfsPin: Map<*, *>? = if (offlineProp != null) {
+    ((StrictJson.parse(rootProject.file("scripts/offline-rootfs.json").readText()) as Map<*, *>)[targetAbi] as Map<*, *>)
+} else null
+val offlineRootfsDest = offlineAssetsDir.get().file("offline/rootfs.zip").asFile
 val fetchOfflineRootfs = tasks.register("fetchOfflineRootfs") {
     onlyIf { offlineProp != null }
-    val dest = offlineAssetsDir.get().file("offline/rootfs.zip").asFile
+    val dest = offlineRootfsDest
+    val expectedSha = offlineRootfsPin?.get("sha256") as String
+    val url = offlineRootfsPin?.get("url") as String
     outputs.file(dest)
     doLast {
-        val pin = StrictJson.parse(rootProject.file("scripts/offline-rootfs.json").readText()) as Map<*, *>
-        val byAbi = pin[targetAbi] as Map<*, *>
-        val expectedSha = byAbi["sha256"] as String
-        fun sha256Of(f: File): String {
+        dest.parentFile.mkdirs()
+        val destSha = if (dest.exists()) {
             val md = MessageDigest.getInstance("SHA-256")
-            f.inputStream().use { input ->
+            dest.inputStream().use { input ->
                 val buffer = ByteArray(64 * 1024)
                 var read: Int
                 while (input.read(buffer).also { read = it } != -1) md.update(buffer, 0, read)
             }
-            return md.digest().joinToString("") { "%02x".format(it) }
-        }
-        dest.parentFile.mkdirs()
-        if (!dest.exists() || sha256Of(dest) != expectedSha) {
-            val url = byAbi["url"] as String
+            md.digest().joinToString("") { "%02x".format(it) }
+        } else null
+        if (destSha != expectedSha) {
             val tmp = File(dest.parentFile, "rootfs.zip.download")
             logger.lifecycle("fetchOfflineRootfs: downloading $url")
             URL(url).openStream().use { input -> FileOutputStream(tmp).use { out -> input.copyTo(out) } }
-            check(sha256Of(tmp) == expectedSha) { "offline rootfs sha256 mismatch (expected $expectedSha)" }
+            val tmpMd = MessageDigest.getInstance("SHA-256")
+            tmp.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                var read: Int
+                while (input.read(buffer).also { read = it } != -1) tmpMd.update(buffer, 0, read)
+            }
+            val tmpSha = tmpMd.digest().joinToString("") { "%02x".format(it) }
+            check(tmpSha == expectedSha) { "offline rootfs sha256 mismatch (expected $expectedSha)" }
             if (!tmp.renameTo(dest)) {
                 tmp.copyTo(dest, overwrite = true)
                 tmp.delete()
