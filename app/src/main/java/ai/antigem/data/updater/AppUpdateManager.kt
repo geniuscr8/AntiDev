@@ -116,7 +116,7 @@ class AppUpdateManager(private val context: Context) {
         try {
             val request = Request.Builder()
                 .url(versionJsonUrl)
-                .header("User-Agent", "antiGem-Updater/${BuildConfig.VERSION_NAME}")
+                .header("User-Agent", "antidev-Updater/${BuildConfig.VERSION_NAME}")
                 .header("Cache-Control", "no-cache")
                 .build()
 
@@ -141,8 +141,8 @@ class AppUpdateManager(private val context: Context) {
             val changelog = release.changelog
             val isCritical = json.optBoolean("is_critical", false) || (BuildConfig.VERSION_CODE < minSupportedCode)
 
-            // each release (tag v<version>) has the app as AntiGem-v<version>.apk, the chroot build as
-            // AntiGem-v<version>-chroot.apk and the x86_64 build as AntiGem-v<version>-x86_64.apk
+            // each release (tag v<version>) has the app as AntiDev-v<version>.apk, the chroot build as
+            // AntiDev-v<version>-chroot.apk and the x86_64 build as AntiDev-v<version>-x86_64.apk
             // (scripts/build_all_apks.sh): an install keeps getting its own kind
             val downloadUrl = apkUrl(remoteVersionName, BuildConfig.APK_SUFFIX)
 
@@ -198,14 +198,14 @@ class AppUpdateManager(private val context: Context) {
     }
 
     private fun apkUrl(versionName: String, suffix: String) =
-        "https://github.com/geniuscr8/AntiDev/releases/download/v$versionName/AntiGem-v$versionName$suffix.apk"
+        "https://github.com/geniuscr8/AntiDev/releases/download/v$versionName/AntiDev-v$versionName$suffix.apk"
 
     /** Whether the release file is on GitHub (a release is published before CI has uploaded its APKs). */
     private fun isPublished(url: String): Boolean = try {
         val probe = Request.Builder()
             .url(url)
             .head()
-            .header("User-Agent", "antiGem-Updater/${BuildConfig.VERSION_NAME}")
+            .header("User-Agent", "antidev-Updater/${BuildConfig.VERSION_NAME}")
             .build()
         httpClient.newCall(probe).execute().use { it.isSuccessful || it.isRedirect }
     } catch (_: Exception) {
@@ -213,7 +213,7 @@ class AppUpdateManager(private val context: Context) {
     }
 
     /**
-     * The chroot build (AntiGem-v<version>-chroot.apk) for an install of the normal build, which has no Ubuntu chroot:
+     * The chroot build (AntiDev-v<version>-chroot.apk) for an install of the normal build, which has no Ubuntu chroot:
      * of the newest release when it has one (with beta updates on: the newest beta, see [releaseFor]), else of this app's
      * version. Same app and signing key, so it installs over this one and keeps all data.
      */
@@ -222,7 +222,7 @@ class AppUpdateManager(private val context: Context) {
             val latest = runCatching {
                 val request = Request.Builder()
                     .url(versionJsonUrl)
-                    .header("User-Agent", "antiGem-Updater/${BuildConfig.VERSION_NAME}")
+                    .header("User-Agent", "antidev-Updater/${BuildConfig.VERSION_NAME}")
                     .header("Cache-Control", "no-cache")
                     .build()
                 httpClient.newCall(request).execute().use { r ->
@@ -253,7 +253,7 @@ class AppUpdateManager(private val context: Context) {
         try {
             val request = Request.Builder()
                 .url(downloadUrl)
-                .header("User-Agent", "antiGem-Updater/${BuildConfig.VERSION_NAME}")
+                .header("User-Agent", "antidev-Updater/${BuildConfig.VERSION_NAME}")
                 .build()
 
             val response = httpClient.newCall(request).execute()
