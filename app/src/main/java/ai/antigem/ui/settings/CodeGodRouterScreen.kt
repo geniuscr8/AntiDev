@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ai.antigem.i18n.L
 
 private const val CODEGOD_ROUTER_BASE_URL = "http://127.0.0.1:4000/v1"
 private const val CODEGOD_GUI_URL = "http://127.0.0.1:4001"
