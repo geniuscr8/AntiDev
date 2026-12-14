@@ -628,6 +628,36 @@ object GitHubManager {
         )
     }
 
+    /**
+     * Opens a pull request for the current branch of [projectPath] with `gh pr create`. [base] empty: GitHub's default
+     * branch. The body travels on stdin, so quotes and newlines in it are safe. Returns the PR's URL (or gh's text).
+     */
+    suspend fun createPullRequestNow(
+        projectPath: String,
+        title: String,
+        body: String,
+        base: String? = null,
+        draft: Boolean = false
+    ): Result<String> {
+        if (title.isBlank()) return Result.failure(IllegalArgumentException("A pull request needs a title."))
+        val args = StringBuilder("cd ${q(projectPath)} || exit 3; gh pr create --title ${q(title)} --body-file -")
+        base?.takeIf { it.isNotBlank() }?.let { args.append(" --base ${q(it.trim())}") }
+        if (draft) args.append(" --draft")
+        val r = shell(args.toString(), 120, stdin = body.ifBlank { " " })
+        if (r.exitCode == 3) return Result.failure(IllegalArgumentException("The folder $projectPath doesn't exist."))
+        if (r.exitCode != 0) {
+            val lines = r.output.lines().filter { it.isNotBlank() }
+            return Result.failure(
+                IllegalStateException(
+                    lines.firstOrNull { it.contains("error", true) || it.contains("already exists", true) }
+                        ?: lines.lastOrNull() ?: "gh pr create failed (exit ${r.exitCode})"
+                )
+            )
+        }
+        val url = Regex("""https://github\.com/\S+/pull/\d+""").find(r.output)?.value
+        return Result.success(url ?: r.output.trim().ifBlank { "Pull request created." })
+    }
+
     /** `--jq` prints one JSON object per repository; tolerate pretty-printed ones too. */
     private fun parseRepos(text: String): List<Repo> {
         val start = text.indexOf('{').takeIf { it >= 0 } ?: return emptyList()

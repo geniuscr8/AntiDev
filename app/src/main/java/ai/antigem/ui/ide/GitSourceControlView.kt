@@ -26,6 +26,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ai.antigem.data.daemon.*
+import ai.antigem.data.ai.Engine
+import ai.antigem.data.context.GitChatContext
+import ai.antigem.data.github.GitHubManager
 import ai.antigem.theme.ClaudeTerracotta
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -86,6 +89,18 @@ fun GitSourceControlView(
     var showPushDialog by remember { mutableStateOf(false) }
     var showCommitDialog by remember { mutableStateOf(false) }
 
+    // AI helpers (commit message and pull request drafts) and the git-in-chat switch
+    var generatingMessage by remember { mutableStateOf(false) }
+    var showDraftConsent by remember { mutableStateOf(false) }
+    var consentForPr by remember { mutableStateOf(false) }
+    var showPullRequestDialog by remember { mutableStateOf(false) }
+    var prTitle by remember { mutableStateOf("") }
+    var prBody by remember { mutableStateOf("") }
+    var prBase by remember { mutableStateOf("") }
+    var prDraft by remember { mutableStateOf(false) }
+    var prBusy by remember { mutableStateOf(false) }
+    var draftingPr by remember { mutableStateOf(false) }
+
 
 
     // Git Config Dialog State
@@ -106,6 +121,7 @@ fun GitSourceControlView(
         scope.launch {
             val s = GitApiClient.getStatus(projPath)
             status = s
+            if (s != null) GitChatContext.observe(projPath, s)
             if (s != null && s.isGitRepo) {
                 branches = GitApiClient.getBranches(projPath)
                 commitLogs = GitApiClient.getLog(projPath, 20)
@@ -114,6 +130,91 @@ fun GitSourceControlView(
                 commitLogs = emptyList()
             }
         }
+    }
+
+    /**
+     * Asks the engine for a commit message from the staged diff (or the unstaged one when nothing is staged). The
+     * diff is capped per file: a commit message does not need a whole lockfile.
+     */
+    suspend fun writeCommitMessage() {
+        val projPath = activeProject?.path ?: return
+        val current = status ?: return
+        val staged = current.stagedFiles.isNotEmpty()
+        val files = (if (staged) current.stagedFiles else current.unstagedFiles).ifEmpty { current.untrackedFiles }
+        if (files.isEmpty()) {
+            Toast.makeText(context, L.ide.gitSourceControlView.nothingToDescribe, Toast.LENGTH_SHORT).show()
+            return
+        }
+        generatingMessage = true
+        val diff = buildString {
+            files.take(8).forEach { file ->
+                val d = GitApiClient.getDiff(projPath, file.path, staged = staged)
+                val body = d?.diff?.take(4000).orEmpty()
+                if (body.isNotBlank()) {
+                    appendLine("### ${file.path} (${file.status})")
+                    appendLine(body)
+                }
+            }
+        }
+        runCatching {
+            Engine.generate(
+                system = "You write git commit messages. Reply with the message only: no quotes, no markdown " +
+                    "fence, no preamble. First line: an imperative summary of at most 72 characters. Then, only if it " +
+                    "helps, a short body wrapped at 72 characters saying what changed and why.",
+                user = "These are the changes to commit:\n\n" +
+                    diff.ifBlank { files.joinToString("\n") { "${it.status} ${it.path}" } }.take(24_000),
+                maxTokens = 300
+            )
+        }.onSuccess { reply ->
+            commitMessage = reply.text.trim().take(2_000)
+        }.onFailure { error ->
+            Toast.makeText(
+                context,
+                L.ide.gitSourceControlView.aiMessageFailed(error.message ?: "unknown error"),
+                Toast.LENGTH_LONG
+            ).show()
+        }
+        generatingMessage = false
+    }
+
+    /** Asks the engine for a pull request title and body from the branch's recent commits and changed files. */
+    suspend fun draftPullRequest() {
+        val projPath = activeProject?.path ?: return
+        draftingPr = true
+        val log = GitApiClient.getLog(projPath, 15)
+        val changed = (status?.stagedFiles.orEmpty() + status?.unstagedFiles.orEmpty()).map { "${it.status} ${it.path}" }
+        val summary = buildString {
+            appendLine("Branch: ${status?.branch ?: "HEAD"}")
+            appendLine("Recent commits:")
+            log.forEach { entry ->
+                appendLine("- ${entry.message.lineSequence().firstOrNull().orEmpty()}")
+            }
+            if (changed.isNotEmpty()) {
+                appendLine("Changed files:")
+                changed.take(30).forEach { appendLine("- $it") }
+            }
+        }
+        runCatching {
+            Engine.generate(
+                system = "You write pull request descriptions. Reply in two parts separated by one blank line: " +
+                    "the first line is the title (at most 72 characters, imperative), the rest is the body in " +
+                    "Markdown. The body says what changed, why, how it was checked and what is still open. Never " +
+                    "claim a test was run if the input does not show it. No code fences around the answer.",
+                user = summary,
+                maxTokens = 500
+            )
+        }.onSuccess { reply ->
+            val lines = reply.text.trim().lines()
+            prTitle = lines.firstOrNull().orEmpty().trim().take(120)
+            prBody = lines.drop(1).joinToString("\n").trim()
+        }.onFailure { error ->
+            Toast.makeText(
+                context,
+                L.ide.gitSourceControlView.aiDraftFailed(error.message ?: "unknown error"),
+                Toast.LENGTH_LONG
+            ).show()
+        }
+        draftingPr = false
     }
 
     // Initial load & Project switch
@@ -133,6 +234,7 @@ fun GitSourceControlView(
             val freshStatus = GitApiClient.getStatus(projPath)
             if (freshStatus != null && freshStatus != status) {
                 status = freshStatus
+                GitChatContext.observe(projPath, freshStatus)
             }
         }
     }
@@ -254,6 +356,24 @@ fun GitSourceControlView(
                 Spacer(modifier = Modifier.weight(1f))
 
                 if (status?.isGitRepo != false) {
+                    // Pull request: gh pr create, with an optional AI draft
+                    IconButton(
+                        onClick = {
+                            prTitle = ""
+                            prBody = ""
+                            prBase = ""
+                            prDraft = false
+                            showPullRequestDialog = true
+                        },
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CallMerge,
+                            contentDescription = L.ide.gitSourceControlView.pullRequest,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+
                     // Pull Button
                     IconButton(
                         onClick = { showPullDialog = true },
@@ -482,7 +602,53 @@ fun GitSourceControlView(
                 )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    enabled = !generatingMessage && !isOperating && status?.hasChanges == true,
+                    onClick = {
+                        if (!Engine.draftConsent) {
+                            consentForPr = false
+                            showDraftConsent = true
+                        } else {
+                            scope.launch { writeCommitMessage() }
+                        }
+                    }
+                ) {
+                    if (generatingMessage) {
+                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.AutoAwesome,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = ClaudeTerracotta
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = if (generatingMessage) L.ide.gitSourceControlView.writingMessage
+                        else L.ide.gitSourceControlView.aiMessage,
+                        fontSize = 12.sp,
+                        color = ClaudeTerracotta
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = L.ide.gitSourceControlView.gitStateInChat,
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.width(4.dp))
+                Switch(
+                    checked = GitChatContext.enabled,
+                    onCheckedChange = { GitChatContext.setEnabled(it) }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(2.dp))
 
             // Commit Button
             Button(
@@ -1438,6 +1604,144 @@ fun GitSourceControlView(
             dismissButton = {
                 TextButton(onClick = { showCommitDialog = false }) {
                     Text(L.common.cancel)
+                }
+            }
+        )
+    }
+
+    // First AI draft: where the diff goes, once
+    if (showDraftConsent) {
+        AlertDialog(
+            onDismissRequest = { showDraftConsent = false },
+            icon = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = ClaudeTerracotta) },
+            title = { Text(L.ide.gitSourceControlView.aiDraftConsentTitle, fontWeight = FontWeight.Bold) },
+            text = { Text(L.ide.gitSourceControlView.aiDraftConsentBody) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        Engine.draftConsent = true
+                        showDraftConsent = false
+                        if (consentForPr) scope.launch { draftPullRequest() }
+                        else scope.launch { writeCommitMessage() }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta)
+                ) { Text(L.common.continueText) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDraftConsent = false }) { Text(L.common.cancel) }
+            }
+        )
+    }
+
+    // Pull request: title, body, base and draft, with an optional AI draft
+    if (showPullRequestDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!prBusy) showPullRequestDialog = false },
+            icon = { Icon(Icons.Outlined.CallMerge, contentDescription = null, tint = ClaudeTerracotta) },
+            title = { Text(L.ide.gitSourceControlView.pullRequest, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(
+                    Modifier
+                        .heightIn(max = 460.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    OutlinedTextField(
+                        value = prTitle,
+                        onValueChange = { prTitle = it },
+                        label = { Text(L.ide.gitSourceControlView.prTitle) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = prBody,
+                        onValueChange = { prBody = it },
+                        label = { Text(L.ide.gitSourceControlView.prBody) },
+                        minLines = 4,
+                        maxLines = 8,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = prBase,
+                        onValueChange = { prBase = it },
+                        label = { Text(L.ide.gitSourceControlView.prBase) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = L.ide.gitSourceControlView.prDraft,
+                            fontSize = 13.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(checked = prDraft, onCheckedChange = { prDraft = it })
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !prBusy && prTitle.isNotBlank(),
+                    onClick = {
+                        val projPath = activeProject?.path ?: return@Button
+                        scope.launch {
+                            prBusy = true
+                            GitHubManager.init(context)
+                            GitHubManager.createPullRequestNow(projPath, prTitle.trim(), prBody, prBase, prDraft)
+                                .onSuccess { url ->
+                                    showPullRequestDialog = false
+                                    Toast.makeText(
+                                        context,
+                                        L.ide.gitSourceControlView.prCreated(url),
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                                .onFailure { error ->
+                                    Toast.makeText(
+                                        context,
+                                        error.message ?: L.ide.gitSourceControlView.prFailed,
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            prBusy = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = ClaudeTerracotta)
+                ) {
+                    if (prBusy) {
+                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(6.dp))
+                        Text(L.ide.gitSourceControlView.creating)
+                    } else {
+                        Text(L.ide.gitSourceControlView.createPr)
+                    }
+                }
+            },
+            dismissButton = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        enabled = !draftingPr && !prBusy,
+                        onClick = {
+                            if (!Engine.draftConsent) {
+                                consentForPr = true
+                                showDraftConsent = true
+                            } else {
+                                scope.launch { draftPullRequest() }
+                            }
+                        }
+                    ) {
+                        if (draftingPr) {
+                            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Outlined.AutoAwesome, null, modifier = Modifier.size(16.dp))
+                        }
+                        Spacer(Modifier.width(5.dp))
+                        Text(L.ide.gitSourceControlView.draftWithAi)
+                    }
+                    TextButton(
+                        enabled = !prBusy,
+                        onClick = { showPullRequestDialog = false }
+                    ) { Text(L.common.cancel) }
                 }
             }
         )
