@@ -29,10 +29,11 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      # Same setup as release.yml: termux-am submodule, Java 21, Go (bridge), Gradle.
+      # Same setup as release.yml: both Termux build submodules (termux-am for the API bridge,
+      # termux-terminal-emulator for the terminal sources), Java 21, Go (bridge), Gradle.
       # The runner image already provides the Android SDK/NDK (ANDROID_NDK_HOME), like release.yml.
-      - name: Fetch the termux-am submodule
-        run: git submodule update --init --depth 1 termux-am
+      - name: Fetch the Termux build submodules
+        run: git submodule update --init --depth 1 termux-am termux-terminal-emulator
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
