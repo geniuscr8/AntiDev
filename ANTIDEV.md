@@ -87,6 +87,29 @@ conflict in favour of upstream, and stops with instructions on any other
 conflict. `--tests` additionally runs the unit tests when an Android SDK is
 present locally; otherwise use `--ci` (GitHub Actions) to verify.
 
+### Automated sync on GitHub Actions
+
+[`.github/workflows/upstream-sync.yml`](.github/workflows/upstream-sync.yml) runs
+the same flow on CI, so upstream fixes arrive without a manual rebase. Every day
+at 05:23 UTC (and on demand from **Actions → Upstream Sync**):
+
+1. fetches `antigem/antigem:standalone` (the stable line, never beta branches);
+2. exits without touching anything when upstream has not moved;
+3. rebases the AntiDev commits onto the new upstream tip, keeping the AntiDev
+   `README.md` on a README-only conflict;
+4. pushes the result to `sync/upstream-standalone` and builds it with
+   **APK Verify** (unit tests + debug APK — nothing is built locally);
+5. only when that build is green, force-updates `main` and re-checks that
+   nobody else pushed to `main` while the build was running.
+
+If the rebase hits a conflict anywhere else, nothing is pushed and nothing is
+built: the run aborts and opens (or comments on) an issue titled *"Upstream sync
+needs attention"* with the conflicting files. Resolve them with
+`scripts/update-from-upstream.sh`, push, then re-run the workflow.
+
+Manual runs take an `auto_push` input: with it **off**, the verified result is
+offered as a pull request instead of updating `main` directly.
+
 ## Credits
 
 Original AntiGem © 2026 Santosh Kurmi, GPLv3 — see `README.md` and
