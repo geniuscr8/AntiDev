@@ -1,0 +1,286 @@
+# Automated AntiDev <- AntiGem sync.
+#
+# What it does, every day (and on demand):
+#   1. fetches the upstream stable line: antigem/antigem:standalone (never beta branches)
+#   2. if upstream has not moved, exits without touching anything
+#   3. rebases AntiDev's commits onto the new upstream tip
+#      - a README-only conflict keeps the AntiDev README (same rule as scripts/update-from-upstream.sh)
+#      - any other conflict aborts the rebase, pushes nothing, and opens/updates an issue
+#   4. pushes the result to the sync branch and runs the APK Verify workflow (build + unit tests)
+#   5. only when APK Verify passes: fast-forward main (or open a pull request if auto_push is off)
+#
+# Nothing is ever built on a local machine: the build gate is APK Verify on GitHub Actions.
+name: Upstream Sync (AntiGem -> AntiDev)
+
+on:
+  schedule:
+    # daily at 05:23 UTC (06:23 WAT) — after upstream's release bots have run
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+    inputs:
+      auto_push:
+        description: 'Update main automatically once APK Verify passes (off = open a pull request instead)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_URL: https://github.com/antigem/antigem.git
+  UPSTREAM_BRANCH: standalone
+  SYNC_BRANCH: sync/upstream-standalone
+  AUTO_PUSH: ${{ github.event_name == 'schedule' && 'true' || inputs.auto_push }}
+
+jobs:
+  sync:
+    name: Rebase, verify, publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout AntiDev main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch upstream
+        id: check
+        run: |
+          set -euo pipefail
+          MAIN_SHA="$(git rev-parse HEAD)"
+          echo "main_sha=$MAIN_SHA" >> "$GITHUB_OUTPUT"
+
+          git remote add upstream "$UPSTREAM_URL" 2>/dev/null || git remote set-url upstream "$UPSTREAM_URL"
+          git fetch --no-tags upstream "$UPSTREAM_BRANCH"
+
+          UPSTREAM_SHA="$(git rev-parse "upstream/$UPSTREAM_BRANCH")"
+          NEW="$(git rev-list --count "HEAD..upstream/$UPSTREAM_BRANCH")"
+          AHEAD="$(git rev-list --count "upstream/$UPSTREAM_BRANCH..HEAD")"
+
+          echo "upstream_sha=$UPSTREAM_SHA" >> "$GITHUB_OUTPUT"
+          echo "new=$NEW" >> "$GITHUB_OUTPUT"
+          echo "ahead=$AHEAD" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Upstream sync check"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| upstream/\`$UPSTREAM_BRANCH\` | \`${UPSTREAM_SHA:0:12}\` |"
+            echo "| AntiDev \`main\` | \`${MAIN_SHA:0:12}\` |"
+            echo "| new upstream commits | **$NEW** |"
+            echo "| AntiDev commits preserved | **$AHEAD** |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$NEW" -eq 0 ]; then
+            echo "already_up_to_date=true" >> "$GITHUB_OUTPUT"
+            echo "Already up to date with upstream — nothing to do."
+          else
+            echo "already_up_to_date=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Rebase AntiDev onto upstream
+        id: rebase
+        if: steps.check.outputs.already_up_to_date == 'false'
+        run: |
+          set -euo pipefail
+          # --empty=drop: a commit upstream already fixed should not stop the replay
+          git rebase --empty=drop "upstream/$UPSTREAM_BRANCH" || true
+
+          iterations=0
+          while [ -d .git/rebase-merge ] || [ -d .git/rebase-apply ]; do
+            iterations=$((iterations + 1))
+            if [ "$iterations" -gt 20 ]; then
+              echo "::error::rebase looped unexpectedly"
+              git rebase --abort || true
+              exit 1
+            fi
+
+            UNMERGED="$(git diff --name-only --diff-filter=U | tr '\n' ' ' | sed 's/ $//')"
+            if [ "$UNMERGED" = "README.md" ]; then
+              echo "README.md conflict only — keeping the AntiDev README"
+              git checkout --theirs README.md
+              git add README.md
+              GIT_EDITOR=true git rebase --continue || true
+              continue
+            fi
+
+            echo "::error::Upstream sync stopped on conflicts in: $UNMERGED"
+            : > "$RUNNER_TEMP/conflicts.txt"
+            printf '%s\n' $UNMERGED >> "$RUNNER_TEMP/conflicts.txt"
+            git rebase --abort || true
+            exit 1
+          done
+
+          git merge-base --is-ancestor "upstream/$UPSTREAM_BRANCH" HEAD \
+            || { echo "::error::rebase finished but upstream is not an ancestor of HEAD"; exit 1; }
+
+          echo "Rebased onto upstream/${UPSTREAM_BRANCH}: $(git rev-list --count "upstream/$UPSTREAM_BRANCH..HEAD") AntiDev commits preserved."
+          echo "head_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Push the sync branch
+        id: push
+        if: steps.rebase.outcome == 'success' && steps.check.outputs.already_up_to_date == 'false'
+        run: |
+          set -euo pipefail
+          git push --force origin "HEAD:refs/heads/$SYNC_BRANCH"
+          echo "branch=$SYNC_BRANCH" >> "$GITHUB_OUTPUT"
+
+      - name: Dispatch APK Verify
+        id: verify
+        if: steps.push.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_SHA: ${{ steps.rebase.outputs.head_sha }}
+        run: |
+          set -euo pipefail
+          gh workflow run apk-verify.yml --ref "$SYNC_BRANCH"
+
+          RUN_ID=""
+          for i in $(seq 1 12); do
+            sleep 10
+            RUN_ID="$(gh run list --workflow apk-verify.yml --branch "$SYNC_BRANCH" --limit 20 \
+              --json databaseId,headSha \
+              --jq "[.[] | select(.headSha == \"$HEAD_SHA\")][0].databaseId // empty")"
+            [ -n "$RUN_ID" ] && break
+          done
+          [ -n "$RUN_ID" ] || { echo "::error::APK Verify run did not appear"; exit 1; }
+
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "run_url=https://github.com/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "APK Verify: https://github.com/$GITHUB_REPOSITORY/actions/runs/$RUN_ID"
+
+      - name: Wait for APK Verify
+        id: wait
+        if: steps.verify.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ steps.verify.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          start="$(date +%s)"
+          while true; do
+            STATUS="$(gh run view "$RUN_ID" --json status,conclusion --jq '"\(.status) \(.conclusion)"' 2>/dev/null || echo 'api-error ')"
+            case "$STATUS" in
+              "completed success")
+                echo "APK Verify passed."
+                exit 0
+                ;;
+              completed\ *)
+                echo "::error::APK Verify failed: ${{ steps.verify.outputs.run_url }}"
+                exit 1
+                ;;
+            esac
+            if [ $(( $(date +%s) - start )) -gt 3000 ]; then
+              echo "::error::Timed out waiting for APK Verify: ${{ steps.verify.outputs.run_url }}"
+              exit 1
+            fi
+            sleep 30
+          done
+
+      - name: Update main
+        id: publish
+        if: steps.wait.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MAIN_SHA: ${{ steps.check.outputs.main_sha }}
+          RUN_URL: ${{ steps.verify.outputs.run_url }}
+        run: |
+          set -euo pipefail
+
+          if [ "$AUTO_PUSH" != "true" ]; then
+            BODY="$(printf '%s\n' \
+              "Rebased AntiDev onto \`upstream/$UPSTREAM_BRANCH\` (upstream changes only, README kept)." \
+              "" \
+              "- APK Verify before publishing: $RUN_URL" \
+              "- AntiDev commits preserved: $(git rev-list --count "upstream/$UPSTREAM_BRANCH..HEAD")" \
+              "- Reviewed conflicts: none (the rebase stops and opens an issue otherwise)")"
+
+            EXISTING="$(gh pr list --head "$SYNC_BRANCH" --state open --json number --jq '.[0].number // empty')"
+            if [ -n "$EXISTING" ]; then
+              gh pr edit "$EXISTING" --body "$BODY"
+              echo "Updated pull request #$EXISTING"
+            else
+              gh pr create --base main --head "$SYNC_BRANCH" \
+                --title "Upstream sync: AntiGem $UPSTREAM_BRANCH" \
+                --body "$BODY"
+            fi
+            exit 0
+          fi
+
+          # someone may have pushed to main while the build was running: never overwrite that
+          git fetch --no-tags origin main
+          CURRENT_MAIN="$(git rev-parse origin/main)"
+          if [ "$CURRENT_MAIN" != "$MAIN_SHA" ]; then
+            echo "::error::main moved while syncing (expected $MAIN_SHA, found $CURRENT_MAIN) — not pushing"
+            exit 1
+          fi
+
+          git push --force origin "HEAD:main"
+          echo "main updated to $(git rev-parse --short HEAD) (APK Verify: $RUN_URL)"
+
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ steps.verify.outputs.run_url }}
+        run: |
+          set -uo pipefail
+          TITLE="Upstream sync needs attention"
+
+          if [ -f "$RUNNER_TEMP/conflicts.txt" ]; then
+            BODY="$(printf '%s\n' \
+              "The automated AntiDev <- AntiGem sync stopped on conflicts in these files:" \
+              "" \
+              "$(sed 's/^/- /' "$RUNNER_TEMP/conflicts.txt")" \
+              "" \
+              "Nothing was pushed and nothing was built. Resolve them locally with \`scripts/update-from-upstream.sh\`, push, then re-run this workflow.")"
+          elif [ -n "${RUN_URL:-}" ]; then
+            BODY="$(printf '%s\n' \
+              "The rebase succeeded but APK Verify failed, so \`main\` was **not** updated." \
+              "" \
+              "Run: $RUN_URL" \
+              "" \
+              "Fix the build, then re-run this workflow (or rebase locally and push).")"
+          else
+            BODY="The automated upstream sync failed before publishing anything. See the workflow run for details."
+          fi
+
+          EXISTING="$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --body "$BODY" --label "upstream-sync" 2>/dev/null \
+              || gh issue create --title "$TITLE" --body "$BODY"
+          fi
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo ""
+            echo "### Result"
+            echo ""
+            if [ "${{ steps.check.outputs.already_up_to_date }}" = "true" ]; then
+              echo "Already up to date — nothing to do."
+            elif [ "${{ steps.wait.outcome }}" = "success" ]; then
+              echo "Synced and verified. [APK Verify run](${{ steps.verify.outputs.run_url }})."
+            else
+              echo "Not published. See the failed step above."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
