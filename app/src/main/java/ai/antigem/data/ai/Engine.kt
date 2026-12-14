@@ -98,7 +98,9 @@ object Engine {
         }
         val text = result.value
         usageStore?.record(result.providerId, system.length + user.length, text.length)
-        EngineReply(text, result.providerId, result.model, System.currentTimeMillis() - started)
+        // the last attempt is the one that answered (the router returns as soon as one does)
+        val usedModel = result.attempts.lastOrNull()?.model.orEmpty()
+        EngineReply(text, result.providerId, usedModel, System.currentTimeMillis() - started)
     }
 
     private suspend fun callOpenAi(
