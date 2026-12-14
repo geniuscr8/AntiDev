@@ -703,6 +703,8 @@ fun ChatScreen(
 
     // Jarvis (voice or its panel) asked to show a settings page
     var requestedSettingsSection by remember { mutableStateOf<ai.antigem.ui.settings.SettingsSection?>(null) }
+    var showPersonaPicker by remember { mutableStateOf(false) }
+    var showPromptPicker by remember { mutableStateOf(false) }
     val jarvisSettingsRequest by ai.antigem.data.jarvis.JarvisController.settingsRequest.collectAsState()
     LaunchedEffect(jarvisSettingsRequest) {
         val name = jarvisSettingsRequest ?: return@LaunchedEffect
@@ -3839,6 +3841,65 @@ fun ChatScreen(
                     thinkingPreference = thinkingPref,
                     textFieldState = inputState,
                     onPasteUris = ::attachPastedUris,
+                    // the chat's voice, right above the box: tap to pick another persona
+                    topContent = {
+                        val activePersona = ai.antigem.data.persona.PersonaStore.personaFor(currentConv?.id)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f, fill = false)
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable { showPersonaPicker = true }
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(activePersona?.emoji ?: "✨", fontSize = 13.sp)
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = activePersona?.name ?: L.persona.picker.default,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(Modifier.width(2.dp))
+                                Icon(
+                                    imageVector = Icons.Filled.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable { showPromptPicker = true }
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Bookmarks,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    text = L.prompts.picker.title,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                                )
+                            }
+                        }
+                    },
                     onOpenModelSelector = openChatModelSelector,
                     onOpenThinkingSelector = {
                         focusManager.clearFocus(force = true)
@@ -4685,6 +4746,50 @@ fun ChatScreen(
             conversation = currentConv,
             messages = messages,
             onDismiss = { showChatTelemetryDialog = false }
+        )
+    }
+
+    // Persona: the voice of this chat (the library lives in Settings → Persona)
+    if (showPersonaPicker) {
+        ai.antigem.ui.persona.PersonaPickerDialog(
+            chatId = currentConv?.id,
+            onSelect = { id -> ai.antigem.data.persona.PersonaStore.choose(currentConv?.id, id) },
+            onNewPersona = {
+                requestedSettingsSection = ai.antigem.ui.settings.SettingsSection.PERSONA
+                showSettingsDialog = true
+            },
+            onDismiss = { showPersonaPicker = false }
+        )
+    }
+
+    // Prompts: a saved prompt goes into the text box (never sent by itself)
+    if (showPromptPicker) {
+        ai.antigem.ui.prompts.PromptPickerDialog(
+            onInsert = { prompt ->
+                val values = buildMap {
+                    put(
+                        "date",
+                        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
+                            .format(java.util.Date())
+                    )
+                    ai.antigem.data.context.GitChatContext.snapshotOrNull()?.let { state ->
+                        put("project", state.path)
+                        put("branch", state.branch)
+                    }
+                }
+                val text = ai.antigem.data.prompts.PromptLibrary.expand(prompt.body, values)
+                val current = inputState.text.toString()
+                inputState.setTextAndPlaceCursorAtEnd(
+                    if (current.isBlank()) text else current.trimEnd() + "\n\n" + text
+                )
+                ai.antigem.data.prompts.PromptLibrary.recordUse(prompt.id)
+                showPromptPicker = false
+            },
+            onNewPrompt = {
+                requestedSettingsSection = ai.antigem.ui.settings.SettingsSection.PROMPTS
+                showSettingsDialog = true
+            },
+            onDismiss = { showPromptPicker = false }
         )
     }
 

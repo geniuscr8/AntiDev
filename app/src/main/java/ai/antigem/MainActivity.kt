@@ -120,6 +120,10 @@ class MainActivity : ComponentActivity() {
         // new user (the first-launch setup shows) or not: read before the first frame
         ai.antigem.ui.onboarding.FirstSetup.init(this)
         ai.antigem.data.context.GlobalContext.init(this)
+        ai.antigem.data.persona.PersonaStore.init(this)
+        ai.antigem.data.ai.Engine.init(this)
+        ai.antigem.data.prompts.PromptLibrary.init(this)
+        ai.antigem.data.context.GitChatContext.init(this)
         ai.antigem.data.memory.AgentMemory.init(this)
         ai.antigem.data.egm.EgmManager.init(this)
         ai.antigem.data.remote.inspector.NetworkInspectorManager.isEnabled =
