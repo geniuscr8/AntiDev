@@ -25,9 +25,15 @@ object GitChatContext {
 
     private var sp: SharedPreferences? = null
 
-    /** The switch in the Git panel (observable: the panel follows it). */
-    var enabled by mutableStateOf(false)
-        private set
+    private var on by mutableStateOf(false)
+
+    /** The switch in the Git panel (observable: the panel follows it); setting it remembers the choice. */
+    var enabled: Boolean
+        get() = on
+        set(value) {
+            on = value
+            sp?.edit()?.putBoolean(KEY_ENABLED, value)?.apply()
+        }
 
     data class Snapshot(
         val path: String,
@@ -47,12 +53,7 @@ object GitChatContext {
         if (sp != null) return
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         sp = prefs
-        enabled = prefs.getBoolean(KEY_ENABLED, false)
-    }
-
-    fun setEnabled(value: Boolean) {
-        enabled = value
-        sp?.edit()?.putBoolean(KEY_ENABLED, value)?.apply()
+        on = prefs.getBoolean(KEY_ENABLED, false)
     }
 
     /** The Git panel calls this after every status load, so the block describes what the user is looking at. */

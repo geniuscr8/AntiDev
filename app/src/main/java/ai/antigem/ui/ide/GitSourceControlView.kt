@@ -644,7 +644,7 @@ fun GitSourceControlView(
                 Spacer(Modifier.width(4.dp))
                 Switch(
                     checked = GitChatContext.enabled,
-                    onCheckedChange = { GitChatContext.setEnabled(it) }
+                    onCheckedChange = { GitChatContext.enabled = it }
                 )
             }
 
