@@ -242,6 +242,8 @@ fun ChatInputBar(
      */
     expanded: Boolean = false,
     onExpandedChange: (Boolean) -> Unit = {},
+    /** Drawn above the box (the chat puts its persona picker there); null takes no space. */
+    topContent: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -667,6 +669,9 @@ fun ChatInputBar(
                 .then(if (expanded) Modifier.fillMaxHeight() else Modifier)
                 .padding(horizontal = 14.dp, vertical = 6.dp)
         ) {
+            topContent?.let { content ->
+                Box(Modifier.padding(start = 2.dp, end = 2.dp, bottom = 6.dp)) { content() }
+            }
             QueuedMessagesCard(
                 messages = queuedMessages,
                 onSendNow = onSendQueuedNow,

@@ -878,7 +878,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             val prompt = when {
                 !normal -> intercepted
                 placement == HiddenPlacement.HOLD -> expanded
-                else -> withGlobalContext(chatId, expanded, after = placement == HiddenPlacement.AFTER)
+                else -> withPersona(
+                    chatId,
+                    withGitContext(
+                        withGlobalContext(chatId, expanded, after = placement == HiddenPlacement.AFTER),
+                        after = placement == HiddenPlacement.AFTER
+                    ),
+                    after = placement == HiddenPlacement.AFTER
+                )
             }
             dispatch(when {
                 memory == null -> prompt
@@ -1024,6 +1031,41 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
+     * Adds the chat's persona (Settings → Persona, or the picker above the text box) as a hidden block in front of the
+     * message. Sent once per chat, and again after the user changes the voice, so a long chat does not repeat it on
+     * every turn. Like the global context, this works for every agent: it is plain text in the prompt, not config.
+     */
+    private fun withPersona(chatId: String?, text: String, after: Boolean = false): String {
+        val store = ai.antigem.data.persona.PersonaStore
+        val persona = store.personaFor(chatId) ?: return text
+        if (!store.needsSend(chatId, persona.id)) return text
+        val block = store.block(persona)
+        val prompt = if (after) "$text\n\n$block" else "$block\n\n$text"
+        if (chatId.isNullOrBlank()) {
+            viewModelScope.launch {
+                kotlinx.coroutines.withTimeoutOrNull(120_000) { currentConversation.first { !it?.id.isNullOrBlank() } }
+                    ?.id?.let { id ->
+                        // the voice picked while the chat had no id becomes the chat's own
+                        store.adoptPending(id)
+                        store.markSent(id, persona.id)
+                    }
+            }
+        } else {
+            store.markSent(chatId, persona.id)
+        }
+        return prompt
+    }
+
+    /**
+     * Adds the git state of the project the Git panel shows (the switch in the panel), so the agent knows the branch
+     * and the changed files without the user typing them. Sent with every message while the switch is on.
+     */
+    private fun withGitContext(text: String, after: Boolean = false): String {
+        val block = ai.antigem.data.context.GitChatContext.block() ?: return text
+        return if (after) "$text\n\n$block" else "$block\n\n$text"
+    }
+
+    /**
      * Undoing a chat's first prompt makes the chat start over: its next message is a first message again, with the
      * global context and the Agent memory text. Returns what to run once the undo worked (null: not the first prompt).
      */
@@ -1034,6 +1076,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         return {
             ai.antigem.data.context.GlobalContext.restart(chatId)
             ai.antigem.data.memory.AgentMemory.forget(chatId)
+            ai.antigem.data.persona.PersonaStore.forget(chatId)
         }
     }
 

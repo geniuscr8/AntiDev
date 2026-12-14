@@ -137,6 +137,8 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     CONNECT_PC({ L.settings.dialog.connectToPc }, { L.settings.dialog.useTheAgentsOnYourPc }),
     WEBVIEW_EXTENSIONS({ L.settings.dialog.customAntigemPlugins }, { L.settings.dialog.installAndManagePluginsMcpTools }),
     SLASH_COMMANDS({ L.settings.dialog.slashCommands }, { L.settings.dialog.yourOwnCommandsAndWhatThey }),
+    PROMPTS({ L.settings.dialog.prompts }, { L.settings.dialog.savedPromptsToInsertIn }),
+    TOOLS({ L.settings.dialog.tools }, { L.settings.dialog.everyToolEachAgentHas }),
     MCP({ L.settings.dialog.mcpServers }, { L.settings.dialog.modelContextProtocolToolsIntegrations }),
     SKILLS_PLUGINS({ L.settings.dialog.skillsPlugins }, { L.settings.dialog.agentCapabilitiesGooglePluginsAnd }),
     TERMINAL({ L.common.terminal }, { L.settings.dialog.fontCursorAndColorsAndSsh }),
@@ -166,6 +168,8 @@ enum class SettingsSection(private val titleText: () -> String, private val subt
     DSH_PAGE({ L.common.deepseekHarness }, { L.settings.dialog.installProvidersAndKeysMcpServers }),
     AGENTS({ L.settings.dialog.agents }, { L.settings.dialog.runAntigravityClaudeCodeOpencodeCodex }),
     GLOBAL_CONTEXT({ L.settings.dialog.globalContext }, { L.settings.dialog.whatEveryChatIsToldAbout }),
+    PERSONA({ L.settings.dialog.persona }, { L.settings.dialog.theVoicesYourChatsCanTalkIn }),
+    ENGINE({ L.settings.dialog.engine }, { L.settings.dialog.modelsFailoverAndUsage }),
     AGENT_MEMORY({ L.settings.dialog.agentMemoryHistory }, { L.settings.dialog.memoriesEveryAgentKeepsAcrossChats }),
     AGENT_HISTORY({ L.settings.dialog.savedChats }, { L.settings.dialog.theChatHistoryTheAgentsCan }),
     EGM({ L.settings.dialog.egmElephantGoldfish }, { L.settings.dialog.planADesignAndHaveFresh }),
@@ -877,6 +881,15 @@ fun SettingsDialog(
                     SettingsSection.WEBVIEW_EXTENSIONS -> WebViewExtensionsScreen(onChanged = onRefreshMcpServers)
 
                     SettingsSection.SLASH_COMMANDS -> CustomSlashCommandsScreen()
+                    SettingsSection.PROMPTS -> ai.antigem.ui.prompts.PromptLibraryScreen(
+                        cardBg = cardBg,
+                        cardBorder = cardBorder
+                    )
+                    SettingsSection.TOOLS -> ToolCatalogScreen(
+                        mcpServers = mcpServers,
+                        cardBg = cardBg,
+                        cardBorder = cardBorder
+                    )
 
                     SettingsSection.LOCAL -> ai.antigem.ui.local.LocalAgentSettingsScreen()
 
@@ -1020,6 +1033,14 @@ fun SettingsDialog(
                         onOpenEgm = { currentSection = SettingsSection.EGM }
                     )
                     SettingsSection.GLOBAL_CONTEXT -> GlobalContextScreen()
+                    SettingsSection.PERSONA -> ai.antigem.ui.persona.PersonaSettingsScreen(
+                        cardBg = cardBg,
+                        cardBorder = cardBorder
+                    )
+                    SettingsSection.ENGINE -> EngineSettingsScreen(
+                        cardBg = cardBg,
+                        cardBorder = cardBorder
+                    )
                     SettingsSection.EGM -> EgmScreen(cardBg = cardBg, cardBorder = cardBorder)
                     SettingsSection.AGENT_MEMORY -> AgentMemoryScreen(onOpenHistory = { currentSection = SettingsSection.AGENT_HISTORY })
                     SettingsSection.AGENT_HISTORY -> AgentHistoryScreen()
@@ -1430,13 +1451,19 @@ private fun MainSettingsMenu(
                 if (dsh != null && dshOn) agentRow(SettingsSection.DSH, AgentKind.DSH, dshState?.label,
                     if (dshState == ai.antigem.data.agent.dsh.DshState.READY) QuotaGreen else c.warning) else null,
                 if (localOn) row(SettingsSection.LOCAL, Icons.Outlined.Memory, ai.antigem.ui.components.LocalAccent) else null,
+                row(SettingsSection.ENGINE, Icons.Outlined.Speed, MaterialTheme.colorScheme.primary),
+                row(SettingsSection.PERSONA, Icons.Outlined.Face, c.accentTeal,
+                    ai.antigem.data.persona.PersonaStore.byId(ai.antigem.data.persona.PersonaStore.defaultPersona)?.name
+                        ?: L.common.off),
                 row(SettingsSection.TEAMS, Icons.Outlined.Groups, c.accentIndigo),
                 row(SettingsSection.JARVIS, Icons.Outlined.RecordVoiceOver, c.accentTeal, if (jarvisOn) L.common.on else L.common.off,
                     if (jarvisOn) QuotaGreen else null)
             ),
             listOf(
                 row(SettingsSection.WEBVIEW_EXTENSIONS, Icons.Outlined.Extension, c.accentAlt),
+                row(SettingsSection.TOOLS, Icons.Outlined.Build, c.accentAlt),
                 row(SettingsSection.SLASH_COMMANDS, Icons.Outlined.Bolt, c.warning),
+                row(SettingsSection.PROMPTS, Icons.Outlined.Bookmarks, c.warning),
                 checkpointsRow
             ),
             listOfNotNull(
